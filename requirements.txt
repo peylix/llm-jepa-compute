@@ -1,0 +1,11 @@
+# Pinned to match upstream/setup.sh. Install torch separately for your CUDA
+# version (upstream used torch 2.7.x + cu126).
+transformers==4.55.2
+peft==0.17.0
+datasets
+accelerate
+tqdm
+protobuf
+sentencepiece
+scikit-learn
+matplotlib
