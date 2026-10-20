@@ -1,9 +1,10 @@
-# llm-jepa-compute
-Is LLM-JEPA Worth Its Compute? Compute-Matched Evaluation and Attention-Kernel Optimization.
+# Is LLM-JEPA Worth Its Compute? Compute-Matched Evaluation and Attention-Kernel Optimization.
+
+ECE-GY 9143 Final Project.
 
 ## Layout
 
-- `upstream/` — [LLM-JEPA](https://github.com/galilai-group/llm-jepa) as a git submodule (our fork), pinned to a fixed commit and left unmodified. It is the reference implementation (B0 / M4).
+- `upstream/` — [LLM-JEPA](https://github.com/galilai-group/llm-jepa) as a git submodule (our fork), pinned to a fixed commit and left unmodified. It is the reference implementation.
 - `jepa_hpml/` — our code, which imports from `upstream/` instead of copying it.
   - `train.py` — runs upstream `finetune.py` with extra Trainer callbacks injected.
   - `callbacks.py` — `StepTimerCallback`: per-step wall time and peak memory.
