@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Commit record written by scripts/colab_timing.sh for uploads without .git
+.git-state.json
+
+# macOS
+.DS_Store
