@@ -11,6 +11,7 @@ Example (time 8 steps of LLM-JEPA, no checkpoints, no final save):
 
 Works under torchrun as well; ``finetune.py`` handles the distributed setup.
 """
+
 import argparse
 import sys
 
@@ -24,22 +25,37 @@ from .upstream import import_upstream
 def parse_args(argv):
     if "--" in argv:
         split = argv.index("--")
-        own, upstream_argv = argv[:split], argv[split + 1:]
+        own, upstream_argv = argv[:split], argv[split + 1 :]
     else:
         own, upstream_argv = [], argv
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--timing-out", help="Write per-step timing JSON here.")
-    parser.add_argument("--warmup-steps", type=int, default=2,
-                        help="Leading steps excluded from the timing mean.")
-    parser.add_argument("--max-steps", type=int, help="Stop after this many optimizer steps.")
-    parser.add_argument("--no-save", action="store_true", help="Suppress checkpoint saves.")
-    parser.add_argument("--exit-after-train", action="store_true",
-                        help="Exit once training ends, skipping finetune.py's final model save.")
-    parser.add_argument("--force-right-padding", action="store_true",
-                        help="Override the tokenizer's padding side. Needed for mirrors such as "
-                             "unsloth/Llama-3.2-1B-Instruct, which pad on the left; the official "
-                             "tokenizer and --additive_mask expect right padding.")
+    parser.add_argument(
+        "--warmup-steps",
+        type=int,
+        default=2,
+        help="Leading steps excluded from the timing mean.",
+    )
+    parser.add_argument(
+        "--max-steps", type=int, help="Stop after this many optimizer steps."
+    )
+    parser.add_argument(
+        "--no-save", action="store_true", help="Suppress checkpoint saves."
+    )
+    parser.add_argument(
+        "--exit-after-train",
+        action="store_true",
+        help="Exit once training ends, skipping finetune.py's final model save.",
+    )
+    parser.add_argument(
+        "--force-right-padding",
+        action="store_true",
+        help="Override the tokenizer's padding side. Needed for mirrors such as "
+        "unsloth/Llama-3.2-1B-Instruct, which pad on the left; the official "
+        "tokenizer and --additive_mask expect right padding.",
+    )
     return parser.parse_args(own), upstream_argv
 
 
@@ -70,14 +86,16 @@ def main(argv=None):
 
     callbacks = []
     if args.timing_out or args.max_steps is not None or args.no_save:
-        callbacks.append(StepTimerCallback(
-            output_file=args.timing_out or "step_timing.json",
-            warmup_steps=args.warmup_steps,
-            max_steps=args.max_steps,
-            disable_saving=args.no_save,
-            exit_on_end=args.exit_after_train,
-            run_info=collect_run_info(["jepa_hpml.train", *argv]),
-        ))
+        callbacks.append(
+            StepTimerCallback(
+                output_file=args.timing_out or "step_timing.json",
+                warmup_steps=args.warmup_steps,
+                max_steps=args.max_steps,
+                disable_saving=args.no_save,
+                exit_on_end=args.exit_after_train,
+                run_info=collect_run_info(["jepa_hpml.train", *argv]),
+            )
+        )
     install_hooks(callbacks, force_right_padding=args.force_right_padding)
 
     finetune = import_upstream("finetune")

@@ -1,4 +1,5 @@
 """Trainer callbacks for measuring LLM-JEPA training cost."""
+
 import json
 import os
 import statistics
@@ -34,8 +35,15 @@ class StepTimerCallback(TrainerCallback):
         run_info: extra metadata stored alongside the timings.
     """
 
-    def __init__(self, output_file, warmup_steps=2, max_steps=None, disable_saving=False,
-                 exit_on_end=False, run_info=None):
+    def __init__(
+        self,
+        output_file,
+        warmup_steps=2,
+        max_steps=None,
+        disable_saving=False,
+        exit_on_end=False,
+        run_info=None,
+    ):
         self.output_file = Path(output_file)
         self.warmup_steps = warmup_steps
         self.max_steps = max_steps
@@ -52,8 +60,11 @@ class StepTimerCallback(TrainerCallback):
     def on_step_end(self, args, state, control, **kwargs):
         self.step_ends.append(_synced_now())
         if state.is_world_process_zero:
-            print(f"[step-timer] step {state.global_step}: "
-                  f"{self.step_ends[-1] - self.step_ends[-2]:.2f}s", flush=True)
+            print(
+                f"[step-timer] step {state.global_step}: "
+                f"{self.step_ends[-1] - self.step_ends[-2]:.2f}s",
+                flush=True,
+            )
         if self.disable_saving:
             control.should_save = False
         if self.max_steps is not None and state.global_step >= self.max_steps:
@@ -62,29 +73,40 @@ class StepTimerCallback(TrainerCallback):
 
     def summary(self, args):
         step_s = [b - a for a, b in zip(self.step_ends, self.step_ends[1:])]
-        timed = step_s[self.warmup_steps:]
-        samples_per_step = (args.per_device_train_batch_size * args.gradient_accumulation_steps
-                            * args.world_size)
+        timed = step_s[self.warmup_steps :]
+        samples_per_step = (
+            args.per_device_train_batch_size
+            * args.gradient_accumulation_steps
+            * args.world_size
+        )
         result = {
             "samples_per_step": samples_per_step,
             "warmup_steps": self.warmup_steps,
             "timed_steps": len(timed),
             "all_step_s": [round(s, 4) for s in step_s],
-            "peak_mem_gb": (round(torch.cuda.max_memory_allocated() / 1e9, 2)
-                            if torch.cuda.is_available() else None),
+            "peak_mem_gb": (
+                round(torch.cuda.max_memory_allocated() / 1e9, 2)
+                if torch.cuda.is_available()
+                else None
+            ),
         }
         if timed:
             mean = statistics.fmean(timed)
-            result.update(step_s=round(mean, 4),
-                          step_s_std=round(statistics.stdev(timed), 4) if len(timed) > 1 else 0.0,
-                          samples_per_s=round(samples_per_step / mean, 2))
+            result.update(
+                step_s=round(mean, 4),
+                step_s_std=round(statistics.stdev(timed), 4) if len(timed) > 1 else 0.0,
+                samples_per_s=round(samples_per_step / mean, 2),
+            )
         return result
 
     def on_train_end(self, args, state, control, **kwargs):
         if state.is_world_process_zero:
             self.output_file.parent.mkdir(parents=True, exist_ok=True)
-            self.output_file.write_text(json.dumps(
-                {"run_info": self.run_info, "timing": self.summary(args)}, indent=2))
+            self.output_file.write_text(
+                json.dumps(
+                    {"run_info": self.run_info, "timing": self.summary(args)}, indent=2
+                )
+            )
             print(f"[step-timer] wrote {self.output_file}", flush=True)
         if self.exit_on_end:
             sys.stdout.flush()

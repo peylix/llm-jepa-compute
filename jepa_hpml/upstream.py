@@ -1,4 +1,5 @@
 """Access to the pinned upstream LLM-JEPA checkout in ``upstream/``."""
+
 import importlib
 import sys
 from pathlib import Path
