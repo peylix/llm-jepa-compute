@@ -1,0 +1,90 @@
+{
+  "dataset": "NL-RX-SYNTH",
+  "seed": 82,
+  "examples_per_method": 2000,
+  "test_sha256": "acfce67c9284bb97dc0b89ad9412b00f6464faf2dfbd2581dd4930140716e45d",
+  "score_rule": "Unmodified official evaluate.py eval function, exact-string match for synth_test.jsonl",
+  "json_format": "JSON array of the same records as each original predictions.jsonl; no values or ordering changed",
+  "cases": [
+    {
+      "method": "M1_ntp",
+      "source_archive": "llm_jepa_nyu_formal_report_synth_seed82_v1_20261018T064947097169Z.zip",
+      "source_archive_sha256": "a054003a5fd4b001cb02f3d3a7b8dc0366985e49ab42c9260fc563f86c61fe51",
+      "archive_member": "results/full/ntp/seed82/predictions.jsonl",
+      "original_predictions_sha256": "eedce0775e89d1c3eb4abef4214d4e6e3af014d81703f1432108c70d02da524d",
+      "json_array_sha256": "6da39a8a818b03b40c93fa3a3180d2d9ce7532eb255988d074e49a338389a687",
+      "records": 2000,
+      "correct": 1049,
+      "accuracy_percent": 52.45,
+      "optimizer_updates": 252,
+      "epochs": 4.0,
+      "fields": [
+        "index",
+        "prediction",
+        "target",
+        "correct",
+        "seconds"
+      ]
+    },
+    {
+      "method": "M2_ntp_longer",
+      "source_archive": "llm_jepa_nyu_time_budget_report_20261018T130416136830Z.zip",
+      "source_archive_sha256": "239df9746cdb6a5b92f5a09b7cdd1ad4495918ba21270ddfbe13cd4b1af820c0",
+      "archive_member": "results/full/ntp/seed82/predictions.jsonl",
+      "original_predictions_sha256": "67a83c2a788476448f6ade0d284a0f2e0e154d98069d04005a3549aafaca01b5",
+      "json_array_sha256": "3513ceefdb5f8ca9671067ff058f10382349f3ab4b3d2194afb997631d3ae208",
+      "records": 2000,
+      "correct": 994,
+      "accuracy_percent": 49.7,
+      "optimizer_updates": 724,
+      "epochs": 11.496,
+      "fields": [
+        "index",
+        "prediction",
+        "target",
+        "correct",
+        "seconds"
+      ]
+    },
+    {
+      "method": "M3_jepa_3seq",
+      "source_archive": "llm_jepa_nyu_formal_report_synth_seed82_v1_20261018T064947097169Z.zip",
+      "source_archive_sha256": "a054003a5fd4b001cb02f3d3a7b8dc0366985e49ab42c9260fc563f86c61fe51",
+      "archive_member": "results/full/jepa/seed82/predictions.jsonl",
+      "original_predictions_sha256": "43e9fa9bc6d5c547b677e26c46cc828bc90c80196da120023138bcaf79c4f7ae",
+      "json_array_sha256": "bb645e114dcf8ee0d51157912dcf8b446eb345aeaa9fcabb77dab1d9d1fb9015",
+      "records": 2000,
+      "correct": 1406,
+      "accuracy_percent": 70.3,
+      "optimizer_updates": 252,
+      "epochs": 4.0,
+      "fields": [
+        "index",
+        "prediction",
+        "target",
+        "correct",
+        "seconds"
+      ]
+    },
+    {
+      "method": "M4_jepa_packed",
+      "source_archive": "llm_jepa_nyu_packed_full_report_20261021T133311508041Z.zip",
+      "source_archive_sha256": "9656d31def22045b75bf8b810381feb7d77c59877dc674b31bbc3e7b6f832743",
+      "archive_member": "results/full/jepa/seed82/predictions.jsonl",
+      "original_predictions_sha256": "9fa7130c9aefe06dca10ec69bf9646e23896eda2ed97c4c789cfa06f4f02de97",
+      "json_array_sha256": "5bf6aec1e07182cc55693ab37d8d99689f968a919ab01bc9924eee93652a6ad5",
+      "records": 2000,
+      "correct": 1388,
+      "accuracy_percent": 69.4,
+      "optimizer_updates": 252,
+      "epochs": 4.0,
+      "fields": [
+        "index",
+        "prediction",
+        "target",
+        "correct",
+        "seconds"
+      ]
+    }
+  ]
+}

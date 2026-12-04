@@ -1,0 +1,25 @@
+{
+  "status": "EVAL_COMPLETE",
+  "phase": "full",
+  "method": "jepa",
+  "seed": 82,
+  "examples": 2000,
+  "correct": 1388,
+  "exact_match": 0.694,
+  "training_layout": "official_two_sequence_packing",
+  "strict_numerical_equivalence_certified": false,
+  "model_directory": "/scratch/hw4103/llm_jepa_project/llm_jepa/results/packed_full_v1/synth_seed82_packed_v1/full/jepa/seed82/checkpoints/checkpoint-252",
+  "environment": {
+    "python": "3.11.17",
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "transformers": "4.55.2",
+    "peft": "0.17.0",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "gpu_total_gib": 39.51629638671875
+  },
+  "max_new_tokens": 128,
+  "max_prompt_length": 512,
+  "evaluation_batch": 1,
+  "interpretation": "Official packed JEPA with dtype adapter; BF16 drift disclosed; one seed, not certified identical to three-sequence implementation"
+}

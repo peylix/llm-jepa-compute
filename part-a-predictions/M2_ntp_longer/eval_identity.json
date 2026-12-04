@@ -1,0 +1,13 @@
+{
+  "run_digest": "708584de41f0239d7321934be9890217e8f4d6064515be8ab2684aba7dcfb17f",
+  "model_sha256": {
+    "model.safetensors": "f8993722eaf4debfe3c85ef1d0ea0d9f1a21a8f35bf0d40c36af00284ebe1de2",
+    "config.json": "0eae52643329a40609946aca10720b305cb6e3e4bf72e4337b21b45196b21ecb",
+    "tokenizer_config.json": "5fb32a9dd7e1e68bf14b86dd28ede92a79967cefdfe3916c080fd8aae07f753c"
+  },
+  "test_sha256": "acfce67c9284bb97dc0b89ad9412b00f6464faf2dfbd2581dd4930140716e45d",
+  "examples": 2000,
+  "max_new_tokens": 128,
+  "max_prompt_length": 512,
+  "greedy": true
+}

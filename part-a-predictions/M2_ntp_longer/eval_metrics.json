@@ -1,0 +1,23 @@
+{
+  "status": "EVAL_COMPLETE",
+  "phase": "time_budget",
+  "method": "ntp",
+  "seed": 82,
+  "examples": 2000,
+  "correct": 994,
+  "exact_match": 0.497,
+  "model_directory": "/scratch/hw4103/llm_jepa_project/llm_jepa/results/time_budget_v1/synth_seed82_time_v1/full/ntp/seed82/checkpoints/checkpoint-724",
+  "environment": {
+    "python": "3.11.17",
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "transformers": "4.55.2",
+    "peft": "0.17.0",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "gpu_total_gib": 39.51629638671875
+  },
+  "max_new_tokens": 128,
+  "max_prompt_length": 512,
+  "evaluation_batch": 1,
+  "interpretation": "One-seed, single-GPU time-budgeted NTP; eligibility and schedule adaptation reported separately."
+}
