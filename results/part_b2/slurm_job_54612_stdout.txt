@@ -1,0 +1,54 @@
+===EXIT:0===
+=== Part B-2 Stage 3a Gate Job 54612 on b-19-45 at 2026-12-03T08:38:32Z ===
+Thu Dec  3 08:38:32 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:00:04.0 Off |                    0 |
+| N/A   35C    P0             45W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+torch: 2.7.1+cu126 gpu: NVIDIA A100-SXM4-40GB transformers: 4.55.2
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+Loaded 8000 examples from /scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl
+
+Map:   0%|          | 0/8000 [00:00<?, ? examples/s]
+Map:  12%|█▎        | 1000/8000 [00:04<00:31, 224.56 examples/s]
+Map:  25%|██▌       | 2000/8000 [00:08<00:24, 246.56 examples/s]
+Map:  38%|███▊      | 3000/8000 [00:11<00:19, 256.33 examples/s]
+Map:  50%|█████     | 4000/8000 [00:15<00:15, 260.78 examples/s]
+Map:  62%|██████▎   | 5000/8000 [00:19<00:11, 263.68 examples/s]
+Map:  75%|███████▌  | 6000/8000 [00:23<00:07, 264.39 examples/s]
+Map:  88%|████████▊ | 7000/8000 [00:26<00:03, 266.75 examples/s]
+Map: 100%|██████████| 8000/8000 [00:30<00:00, 267.53 examples/s]
+Map: 100%|██████████| 8000/8000 [00:31<00:00, 254.90 examples/s]
+
+[Gate 1] Verifying structural isolation, causality, RoPE, and slice bit-identity...
+  Gate 1 PASS = True
+
+[Gate 2] Verifying FP32 and BF16 hidden states, losses, and gradients...
+  [Gate 2 fp32 short] JEPA_B1_trim pass=True (s_trim=96, lm_diff=9.54e-07, jepa_diff=1.07e-06, h_rel=7.49e-06, grad_rel=2.09e-05, cos=1.000000) | NTP_trim pass=True (s_trim=80, grad_rel=2.43e-05)
+  [Gate 2 fp32 long ] JEPA_B1_trim pass=True (s_trim=112, lm_diff=2.38e-06, jepa_diff=2.38e-07, h_rel=7.53e-06, grad_rel=2.29e-05, cos=1.000000) | NTP_trim pass=True (s_trim=96, grad_rel=1.80e-05)
+  [Gate 2 fp32 mixed] JEPA_B1_trim pass=True (s_trim=112, lm_diff=4.29e-06, jepa_diff=4.77e-07, h_rel=7.85e-06, grad_rel=2.31e-05, cos=1.000000) | NTP_trim pass=True (s_trim=96, grad_rel=1.79e-05)
+  [Gate 2 bf16 short] JEPA_B1_trim pass=False (s_trim=96, lm_diff=2.16e-02, jepa_diff=3.91e-03, h_rel=2.82e-02, grad_rel=5.68e-02, cos=0.998452) | NTP_trim pass=False (s_trim=80, grad_rel=5.76e-02)
+  [Gate 2 bf16 long ] JEPA_B1_trim pass=False (s_trim=112, lm_diff=9.94e-03, jepa_diff=3.91e-03, h_rel=2.79e-02, grad_rel=5.29e-02, cos=0.998627) | NTP_trim pass=False (s_trim=96, grad_rel=4.87e-02)
+  [Gate 2 bf16 mixed] JEPA_B1_trim pass=False (s_trim=112, lm_diff=1.35e-02, jepa_diff=0.00e+00, h_rel=2.87e-02, grad_rel=5.41e-02, cos=0.998561) | NTP_trim pass=False (s_trim=96, grad_rel=4.93e-02)
+  Gate 2 PASS = False
+
+[HALT] Correctness gate FAILED — skipping speed benchmark per protocol.
+
+[Done] Wrote results/part_b2/part_b2_a100_gate_results.json | Promotion decision: {"correctness_passed": false, "promoted_to_full_train": false, "reason": "Correctness gate (Gate 1 or Gate 2) failed pre-registered tolerances."}
+=== Completed at 2026-12-03T08:42:26Z ===
+

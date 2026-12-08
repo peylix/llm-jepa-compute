@@ -1,0 +1,314 @@
+{
+  "stage": "Part B-2 (Stage 3a) \u2014 H1 Tail Trimming Correctness Gate & Alternating Benchmark",
+  "mode": "formal_a100",
+  "timestamp_utc": "2026-12-03T08:42:24+00:00",
+  "run_info": {
+    "time_utc": "2026-12-03T08:42:24+00:00",
+    "host": "b-19-45",
+    "argv": [
+      "scripts/part_b2_validate_and_bench.py",
+      "--model",
+      "unsloth/Llama-3.2-1B-Instruct",
+      "--out-dir",
+      "results/part_b2"
+    ],
+    "git": {
+      "repo": {
+        "commit": "9a9fe73dbe79945e33c7bd9fbde0745c1cb4807e",
+        "dirty": true
+      },
+      "upstream": {
+        "commit": "ea0017c654ad917066ff32afc88276bea8ca5f7e",
+        "dirty": true
+      }
+    },
+    "python": "3.11.18",
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "transformers": "4.55.2",
+    "peft": "0.17.0",
+    "gpu": {
+      "name": "NVIDIA A100-SXM4-40GB",
+      "memory_gb": 42.4,
+      "count": 1,
+      "driver": "610.43.02"
+    }
+  },
+  "settings": {
+    "model": "unsloth/Llama-3.2-1B-Instruct",
+    "train_file": "/scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl",
+    "max_length": 512,
+    "batch_size": 4,
+    "grad_accum": 32,
+    "lr": 2e-05,
+    "seed": 82,
+    "predictors": 1,
+    "lbd": 1.0,
+    "gamma": 1.0,
+    "last_token": -2,
+    "align_to": 16,
+    "num_blocks": 4,
+    "updates_per_block": 2,
+    "warmup_updates": 1,
+    "out_dir": "results/part_b2",
+    "smoke_cpu": false,
+    "allow_non_a100": false
+  },
+  "gpu_time_ledger": {
+    "model_load_s": 22.14,
+    "dataset_prep_s": 36.155,
+    "gate1_structural_s": 0.721,
+    "gate2_numerical_s": 119.51,
+    "total_wall_s": 182.646,
+    "total_gpu_hours": 0.0507
+  },
+  "gate1_structural": {
+    "pass": true,
+    "batches": {
+      "short": {
+        "pass": true,
+        "s_trim_jepa": 96,
+        "s_trim_ntp": 80,
+        "ids_exact": true,
+        "labels_exact": true,
+        "mask_exact": true,
+        "idx_exact": true,
+        "tail_labels_all_ignored": true,
+        "tail_mask_all_inf": true,
+        "text_code_isolation": true,
+        "intra_segment_causality": true,
+        "predictor_visibility": true,
+        "rope_slice_exact": true,
+        "ntp_trim_exact": true
+      },
+      "long": {
+        "pass": true,
+        "s_trim_jepa": 112,
+        "s_trim_ntp": 96,
+        "ids_exact": true,
+        "labels_exact": true,
+        "mask_exact": true,
+        "idx_exact": true,
+        "tail_labels_all_ignored": true,
+        "tail_mask_all_inf": true,
+        "text_code_isolation": true,
+        "intra_segment_causality": true,
+        "predictor_visibility": true,
+        "rope_slice_exact": true,
+        "ntp_trim_exact": true
+      },
+      "mixed": {
+        "pass": true,
+        "s_trim_jepa": 112,
+        "s_trim_ntp": 96,
+        "ids_exact": true,
+        "labels_exact": true,
+        "mask_exact": true,
+        "idx_exact": true,
+        "tail_labels_all_ignored": true,
+        "tail_mask_all_inf": true,
+        "text_code_isolation": true,
+        "intra_segment_causality": true,
+        "predictor_visibility": true,
+        "rope_slice_exact": true,
+        "ntp_trim_exact": true
+      }
+    }
+  },
+  "gate2_numerical": {
+    "pass": false,
+    "by_dtype": {
+      "fp32": {
+        "pass": true,
+        "thresholds": {
+          "hidden_rel_l2_max": 0.0001,
+          "loss_abs_max": 1e-05,
+          "grad_rel_l2_max": 0.0001,
+          "grad_cosine_min": 0.999999
+        },
+        "jepa_packed_tail_trim_vs_b1": {
+          "short": {
+            "pass": true,
+            "s_trim": 96,
+            "ref_lm_loss": 5.435398,
+            "cand_lm_loss": 5.435399,
+            "lm_loss_abs_diff": 9.5367431640625e-07,
+            "ref_jepa_loss": 0.816804,
+            "cand_jepa_loss": 0.816803,
+            "jepa_loss_abs_diff": 1.0728836059570312e-06,
+            "active_hidden_rel_l2": 7.485952343086842e-06,
+            "jepa_embeddings_rel_l2": 7.007476408701179e-06,
+            "grad_rel_l2": 2.085781998705743e-05,
+            "grad_cosine": 1.0000000257231005,
+            "grad_max_abs": 0.0002720355987548828,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": true,
+            "s_trim": 112,
+            "ref_lm_loss": 5.06801,
+            "cand_lm_loss": 5.068012,
+            "lm_loss_abs_diff": 2.384185791015625e-06,
+            "ref_jepa_loss": 0.689522,
+            "cand_jepa_loss": 0.689522,
+            "jepa_loss_abs_diff": 2.384185791015625e-07,
+            "active_hidden_rel_l2": 7.534577688027058e-06,
+            "jepa_embeddings_rel_l2": 7.16567642188179e-06,
+            "grad_rel_l2": 2.2907634245348772e-05,
+            "grad_cosine": 0.9999999997933835,
+            "grad_max_abs": 0.0002696514129638672,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": true,
+            "s_trim": 112,
+            "ref_lm_loss": 5.169583,
+            "cand_lm_loss": 5.169587,
+            "lm_loss_abs_diff": 4.291534423828125e-06,
+            "ref_jepa_loss": 0.706641,
+            "cand_jepa_loss": 0.70664,
+            "jepa_loss_abs_diff": 4.76837158203125e-07,
+            "active_hidden_rel_l2": 7.847335862182517e-06,
+            "jepa_embeddings_rel_l2": 8.807755584637916e-06,
+            "grad_rel_l2": 2.3117773503198286e-05,
+            "grad_cosine": 1.0000000420347883,
+            "grad_max_abs": 0.00029468536376953125,
+            "has_nan_grad": false
+          }
+        },
+        "ntp_tail_trim_vs_ntp": {
+          "short": {
+            "pass": true,
+            "s_trim": 80,
+            "lm_loss_abs_diff": 1.430511474609375e-06,
+            "active_hidden_rel_l2": 6.965065100786499e-06,
+            "grad_rel_l2": 2.4262377355430028e-05,
+            "grad_cosine": 1.0000000065113217,
+            "grad_max_abs": 0.00038361549377441406,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": true,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 3.337860107421875e-06,
+            "active_hidden_rel_l2": 6.55906438805652e-06,
+            "grad_rel_l2": 1.8006986343342783e-05,
+            "grad_cosine": 1.0000000004789675,
+            "grad_max_abs": 0.00020563602447509766,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": true,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 1.9073486328125e-06,
+            "active_hidden_rel_l2": 6.745908305508832e-06,
+            "grad_rel_l2": 1.78727441238911e-05,
+            "grad_cosine": 0.9999999659954845,
+            "grad_max_abs": 0.00024360418319702148,
+            "has_nan_grad": false
+          }
+        }
+      },
+      "bf16": {
+        "pass": false,
+        "thresholds": {
+          "hidden_rel_l2_max": 0.02,
+          "loss_abs_max": 0.02,
+          "grad_rel_l2_max": 0.05,
+          "grad_cosine_min": 0.999
+        },
+        "jepa_packed_tail_trim_vs_b1": {
+          "short": {
+            "pass": false,
+            "s_trim": 96,
+            "ref_lm_loss": 5.422105,
+            "cand_lm_loss": 5.443685,
+            "lm_loss_abs_diff": 0.021580219268798828,
+            "ref_jepa_loss": 0.816406,
+            "cand_jepa_loss": 0.8125,
+            "jepa_loss_abs_diff": 0.00390625,
+            "active_hidden_rel_l2": 0.02819695352133067,
+            "jepa_embeddings_rel_l2": 0.027330638156650378,
+            "grad_rel_l2": 0.05676337153161647,
+            "grad_cosine": 0.9984515082989851,
+            "grad_max_abs": 0.7421875,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": false,
+            "s_trim": 112,
+            "ref_lm_loss": 5.055788,
+            "cand_lm_loss": 5.065726,
+            "lm_loss_abs_diff": 0.009938240051269531,
+            "ref_jepa_loss": 0.683594,
+            "cand_jepa_loss": 0.6875,
+            "jepa_loss_abs_diff": 0.00390625,
+            "active_hidden_rel_l2": 0.027857156018483636,
+            "jepa_embeddings_rel_l2": 0.027600162689525164,
+            "grad_rel_l2": 0.052940593492781164,
+            "grad_cosine": 0.9986272929025115,
+            "grad_max_abs": 0.625,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": false,
+            "s_trim": 112,
+            "ref_lm_loss": 5.157401,
+            "cand_lm_loss": 5.170853,
+            "lm_loss_abs_diff": 0.01345205307006836,
+            "ref_jepa_loss": 0.707031,
+            "cand_jepa_loss": 0.707031,
+            "jepa_loss_abs_diff": 0.0,
+            "active_hidden_rel_l2": 0.02874985104996558,
+            "jepa_embeddings_rel_l2": 0.024893774599871504,
+            "grad_rel_l2": 0.05410013345749956,
+            "grad_cosine": 0.9985611215606925,
+            "grad_max_abs": 0.71875,
+            "has_nan_grad": false
+          }
+        },
+        "ntp_tail_trim_vs_ntp": {
+          "short": {
+            "pass": false,
+            "s_trim": 80,
+            "lm_loss_abs_diff": 0.020226001739501953,
+            "active_hidden_rel_l2": 0.025984070983579695,
+            "grad_rel_l2": 0.05755056952230816,
+            "grad_cosine": 0.9984290763275545,
+            "grad_max_abs": 0.8125,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": false,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 0.0061187744140625,
+            "active_hidden_rel_l2": 0.025287878726443457,
+            "grad_rel_l2": 0.048745006814116254,
+            "grad_cosine": 0.9988151614697974,
+            "grad_max_abs": 0.5,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": false,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 0.010977745056152344,
+            "active_hidden_rel_l2": 0.026117384822686444,
+            "grad_rel_l2": 0.04929901953346416,
+            "grad_cosine": 0.9987924309127741,
+            "grad_max_abs": 0.59375,
+            "has_nan_grad": false
+          }
+        }
+      }
+    }
+  },
+  "gate3_unprofiled_timing": {},
+  "gate3_memory_footprint_gib": {},
+  "gate3_alternating_block_log": [],
+  "promotion_decision": {
+    "correctness_passed": false,
+    "promoted_to_full_train": false,
+    "reason": "Correctness gate (Gate 1 or Gate 2) failed pre-registered tolerances."
+  }
+}
+

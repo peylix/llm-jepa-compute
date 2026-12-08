@@ -1,0 +1,92 @@
+===EXIT:0===
+=== Part B-2 Stage 3a (H2a/H2b) Gate Job 54614 on b-19-14 at 2026-12-03T08:54:03Z ===
+Thu Dec  3 08:54:04 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:00:04.0 Off |                    0 |
+| N/A   32C    P0             46W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+torch: 2.7.1+cu126 gpu: NVIDIA A100-SXM4-40GB transformers: 4.55.2
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+Loaded 8000 examples from /scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl
+
+[Gate 1] Verifying structural isolation, causality, and exact mask/label properties...
+  Gate 1 PASS = True
+
+[Gate 2] Verifying FP32 and BF16 hidden states, losses, and gradients for H2a, H2b, NTP_active...
+  [Gate 2 fp32 short] H2a pass=True (h_rel=0.00e+00, lm=0.00e+00, grad=0.00e+00, cos=1.000000) | H2b pass=True (h_rel=0.00e+00, lm=4.77e-07, grad=3.20e-05, cos=1.000000) | NTP_act pass=True (grad=3.25e-05)
+  [Gate 2 fp32 long ] H2a pass=True (h_rel=0.00e+00, lm=0.00e+00, grad=0.00e+00, cos=1.000000) | H2b pass=True (h_rel=0.00e+00, lm=4.77e-07, grad=1.31e-06, cos=1.000000) | NTP_act pass=True (grad=1.36e-06)
+  [Gate 2 fp32 mixed] H2a pass=True (h_rel=0.00e+00, lm=0.00e+00, grad=0.00e+00, cos=1.000000) | H2b pass=True (h_rel=0.00e+00, lm=0.00e+00, grad=3.56e-05, cos=1.000000) | NTP_act pass=True (grad=3.68e-05)
+  [Gate 2 bf16 short] H2a pass=True (h_rel=0.00e+00, lm=1.35e-03, grad=1.22e-02, cos=0.999926) | H2b pass=True (h_rel=0.00e+00, lm=1.36e-03, grad=1.31e-02, cos=0.999915) | NTP_act pass=True (grad=1.01e-02)
+  [Gate 2 bf16 long ] H2a pass=True (h_rel=0.00e+00, lm=4.25e-04, grad=1.20e-02, cos=0.999928) | H2b pass=True (h_rel=0.00e+00, lm=4.26e-04, grad=1.23e-02, cos=0.999925) | NTP_act pass=True (grad=8.64e-03)
+  [Gate 2 bf16 mixed] H2a pass=True (h_rel=0.00e+00, lm=1.28e-03, grad=1.14e-02, cos=0.999935) | H2b pass=True (h_rel=0.00e+00, lm=1.28e-03, grad=1.16e-02, cos=0.999933) | NTP_act pass=True (grad=9.09e-03)
+  [Diagnostic H1 align_to=128 BF16 mixed] pass=False (s_trim=128, h_rel=2.87e-02, grad=5.41e-02, cos=0.998564)
+  Gate 2 PASS: H2a=True | H2b=True | NTP_active=True
+
+[Gate 3] Running single-session unprofiled alternating-block benchmark...
+  block=0 cfg=ntp                              upd=0 -> 6.0226s (lm=2.7839, jepa=0.0000)
+  block=0 cfg=ntp                              upd=1 -> 6.0209s (lm=1.6637, jepa=0.0000)
+  block=0 cfg=ntp_active_lm_head               upd=0 -> 4.7500s (lm=2.7791, jepa=0.0000)
+  block=0 cfg=ntp_active_lm_head               upd=1 -> 4.7554s (lm=1.6686, jepa=0.0000)
+  block=0 cfg=jepa_packed                      upd=0 -> 12.5865s (lm=2.8221, jepa=0.4496)
+  block=0 cfg=jepa_packed                      upd=1 -> 12.5925s (lm=1.6884, jepa=0.2131)
+  block=0 cfg=jepa_packed_vec_mask             upd=0 -> 11.1893s (lm=2.8221, jepa=0.4496)
+  block=0 cfg=jepa_packed_vec_mask             upd=1 -> 11.1870s (lm=1.6884, jepa=0.2131)
+  block=0 cfg=jepa_packed_h2a_aux_hidden_only  upd=0 -> 9.4722s (lm=2.8215, jepa=0.4498)
+  block=0 cfg=jepa_packed_h2a_aux_hidden_only  upd=1 -> 9.4734s (lm=1.6883, jepa=0.2129)
+  block=0 cfg=jepa_packed_h2b_active_lm_head   upd=0 -> 8.1850s (lm=2.8202, jepa=0.4491)
+  block=0 cfg=jepa_packed_h2b_active_lm_head   upd=1 -> 8.1878s (lm=1.6895, jepa=0.2124)
+  block=1 cfg=ntp_active_lm_head               upd=0 -> 4.7528s (lm=2.7791, jepa=0.0000)
+  block=1 cfg=ntp_active_lm_head               upd=1 -> 4.7491s (lm=1.6686, jepa=0.0000)
+  block=1 cfg=jepa_packed                      upd=0 -> 12.5849s (lm=2.8221, jepa=0.4496)
+  block=1 cfg=jepa_packed                      upd=1 -> 12.5828s (lm=1.6884, jepa=0.2131)
+  block=1 cfg=jepa_packed_vec_mask             upd=0 -> 11.1793s (lm=2.8221, jepa=0.4496)
+  block=1 cfg=jepa_packed_vec_mask             upd=1 -> 11.1777s (lm=1.6884, jepa=0.2131)
+  block=1 cfg=jepa_packed_h2a_aux_hidden_only  upd=0 -> 9.4759s (lm=2.8215, jepa=0.4498)
+  block=1 cfg=jepa_packed_h2a_aux_hidden_only  upd=1 -> 9.4708s (lm=1.6883, jepa=0.2129)
+  block=1 cfg=jepa_packed_h2b_active_lm_head   upd=0 -> 8.1793s (lm=2.8202, jepa=0.4491)
+  block=1 cfg=jepa_packed_h2b_active_lm_head   upd=1 -> 8.1895s (lm=1.6895, jepa=0.2124)
+  block=1 cfg=ntp                              upd=0 -> 6.0281s (lm=2.7839, jepa=0.0000)
+  block=1 cfg=ntp                              upd=1 -> 6.0222s (lm=1.6637, jepa=0.0000)
+  block=2 cfg=jepa_packed                      upd=0 -> 12.5650s (lm=2.8221, jepa=0.4496)
+  block=2 cfg=jepa_packed                      upd=1 -> 12.5703s (lm=1.6884, jepa=0.2131)
+  block=2 cfg=jepa_packed_vec_mask             upd=0 -> 11.1698s (lm=2.8221, jepa=0.4496)
+  block=2 cfg=jepa_packed_vec_mask             upd=1 -> 11.1746s (lm=1.6884, jepa=0.2131)
+  block=2 cfg=jepa_packed_h2a_aux_hidden_only  upd=0 -> 9.4652s (lm=2.8215, jepa=0.4498)
+  block=2 cfg=jepa_packed_h2a_aux_hidden_only  upd=1 -> 9.4645s (lm=1.6883, jepa=0.2129)
+  block=2 cfg=jepa_packed_h2b_active_lm_head   upd=0 -> 8.1764s (lm=2.8202, jepa=0.4491)
+  block=2 cfg=jepa_packed_h2b_active_lm_head   upd=1 -> 8.1748s (lm=1.6895, jepa=0.2124)
+  block=2 cfg=ntp                              upd=0 -> 6.0212s (lm=2.7839, jepa=0.0000)
+  block=2 cfg=ntp                              upd=1 -> 6.0183s (lm=1.6637, jepa=0.0000)
+  block=2 cfg=ntp_active_lm_head               upd=0 -> 4.7320s (lm=2.7791, jepa=0.0000)
+  block=2 cfg=ntp_active_lm_head               upd=1 -> 4.7493s (lm=1.6686, jepa=0.0000)
+  block=3 cfg=jepa_packed_vec_mask             upd=0 -> 11.1698s (lm=2.8221, jepa=0.4496)
+  block=3 cfg=jepa_packed_vec_mask             upd=1 -> 11.1723s (lm=1.6884, jepa=0.2131)
+  block=3 cfg=jepa_packed_h2a_aux_hidden_only  upd=0 -> 9.4658s (lm=2.8215, jepa=0.4498)
+  block=3 cfg=jepa_packed_h2a_aux_hidden_only  upd=1 -> 9.4629s (lm=1.6883, jepa=0.2129)
+  block=3 cfg=jepa_packed_h2b_active_lm_head   upd=0 -> 8.1730s (lm=2.8202, jepa=0.4491)
+  block=3 cfg=jepa_packed_h2b_active_lm_head   upd=1 -> 8.1783s (lm=1.6895, jepa=0.2124)
+  block=3 cfg=ntp                              upd=0 -> 6.0164s (lm=2.7839, jepa=0.0000)
+  block=3 cfg=ntp                              upd=1 -> 6.0146s (lm=1.6637, jepa=0.0000)
+  block=3 cfg=ntp_active_lm_head               upd=0 -> 4.7291s (lm=2.7791, jepa=0.0000)
+  block=3 cfg=ntp_active_lm_head               upd=1 -> 4.7469s (lm=1.6686, jepa=0.0000)
+  block=3 cfg=jepa_packed                      upd=0 -> 12.5660s (lm=2.8221, jepa=0.4496)
+  block=3 cfg=jepa_packed                      upd=1 -> 12.5867s (lm=1.6884, jepa=0.2131)
+
+[Done] Wrote results/part_b2/part_b2_h2_a100_gate_results.json | Promotion: {"h2a_aux_hidden_only": {"candidate": "jepa_packed_h2a_aux_hidden_only", "correctness_passed": true, "time_reduction_vs_b1_pct": 24.727, "speedup_vs_b1_x": 1.3285, "margin_in_combined_std": 266.94, "memory_saved_vs_b1_gib": 3.9222, "fair_ntp_baseline": "ntp", "fair_jepa_to_ntp_ratio": 1.5728, "baseline_b1_to_ntp_ratio": 2.0894, "compile_cost_s": 0.0, "promoted_to_full_train": true}, "h2b_active_lm_head": {"candidate": "jepa_packed_h2b_active_lm_head", "correctness_passed": true, "time_reduction_vs_b1_pct": 34.969, "speedup_vs_b1_x": 1.5377, "margin_in_combined_std": 358.31, "memory_saved_vs_b1_gib": 4.8777, "fair_ntp_baseline": "ntp_active_lm_head", "fair_jepa_to_ntp_ratio": 1.7238, "baseline_b1_to_ntp_ratio": 2.0894, "compile_cost_s": 0.0, "promoted_to_full_train": true}, "best_promoted_candidate": "jepa_packed_h2b_active_lm_head", "promoted_to_full_train": true}
+=== Completed at 2026-12-03T09:08:55Z ===
+
