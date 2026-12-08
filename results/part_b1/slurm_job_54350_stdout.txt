@@ -1,0 +1,62 @@
+=== Part B-1 A100 Profiling Job 54350 on b-19-186 at 2026-12-03T03:23:00Z ===
+Thu Dec  3 03:23:00 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:00:04.0 Off |                    0 |
+| N/A   35C    P0             47W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Using Python interpreter: /scratch/sl12693/llm-jepa-compute/.conda-nyu-py311/bin/python
+torch: 2.7.1+cu126 cuda: 12.6 gpu: NVIDIA A100-SXM4-40GB bf16: True transformers: 4.55.2
+[info] Gated meta-llama repo unavailable without HF_TOKEN; using ungated mirror unsloth/Llama-3.2-1B-Instruct with official right-padding & eos pad_token.
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 8000 examples [00:00, 168109.22 examples/s]
+Loaded 8000 examples from /scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl
+Map:   0%|          | 0/8000 [00:00<?, ? examples/s]Map:  12%|█▎        | 1000/8000 [00:04<00:30, 226.11 examples/s]Map:  25%|██▌       | 2000/8000 [00:08<00:24, 248.17 examples/s]Map:  38%|███▊      | 3000/8000 [00:11<00:19, 256.62 examples/s]Map:  50%|█████     | 4000/8000 [00:15<00:15, 261.47 examples/s]Map:  62%|██████▎   | 5000/8000 [00:19<00:11, 263.83 examples/s]Map:  75%|███████▌  | 6000/8000 [00:23<00:07, 264.97 examples/s]Map:  88%|████████▊ | 7000/8000 [00:26<00:03, 264.99 examples/s]Map: 100%|██████████| 8000/8000 [00:30<00:00, 260.77 examples/s]Map: 100%|██████████| 8000/8000 [00:31<00:00, 251.63 examples/s]
+
+[Phase 1] Running unprofiled alternating-block full-update timing...
+  block=0 layout=ntp          upd=0 -> 6.0146s (lm=2.8472, jepa=0.0000)
+  block=0 layout=ntp          upd=1 -> 6.0110s (lm=1.5077, jepa=0.0000)
+  block=0 layout=jepa_3seq    upd=0 -> 17.0998s (lm=2.8998, jepa=0.4219)
+  block=0 layout=jepa_3seq    upd=1 -> 17.1048s (lm=1.5486, jepa=0.2031)
+  block=0 layout=jepa_packed  upd=0 -> 12.5380s (lm=2.9001, jepa=0.4180)
+  block=0 layout=jepa_packed  upd=1 -> 12.5375s (lm=1.5477, jepa=0.1992)
+  block=1 layout=jepa_3seq    upd=0 -> 17.1019s (lm=2.8998, jepa=0.4219)
+  block=1 layout=jepa_3seq    upd=1 -> 17.1349s (lm=1.5486, jepa=0.2031)
+  block=1 layout=jepa_packed  upd=0 -> 12.5353s (lm=2.9001, jepa=0.4180)
+  block=1 layout=jepa_packed  upd=1 -> 12.5412s (lm=1.5477, jepa=0.1992)
+  block=1 layout=ntp          upd=0 -> 6.0016s (lm=2.8472, jepa=0.0000)
+  block=1 layout=ntp          upd=1 -> 6.0011s (lm=1.5077, jepa=0.0000)
+  block=2 layout=jepa_packed  upd=0 -> 12.5305s (lm=2.9001, jepa=0.4180)
+  block=2 layout=jepa_packed  upd=1 -> 12.5320s (lm=1.5477, jepa=0.1992)
+  block=2 layout=ntp          upd=0 -> 5.9993s (lm=2.8472, jepa=0.0000)
+  block=2 layout=ntp          upd=1 -> 6.0009s (lm=1.5077, jepa=0.0000)
+  block=2 layout=jepa_3seq    upd=0 -> 17.1270s (lm=2.8998, jepa=0.4219)
+  block=2 layout=jepa_3seq    upd=1 -> 17.1388s (lm=1.5486, jepa=0.2031)
+  block=3 layout=ntp          upd=0 -> 5.9975s (lm=2.8472, jepa=0.0000)
+  block=3 layout=ntp          upd=1 -> 5.9993s (lm=1.5077, jepa=0.0000)
+  block=3 layout=jepa_3seq    upd=0 -> 17.1284s (lm=2.8998, jepa=0.4219)
+  block=3 layout=jepa_3seq    upd=1 -> 17.1410s (lm=1.5486, jepa=0.2031)
+  block=3 layout=jepa_packed  upd=0 -> 12.5535s (lm=2.9001, jepa=0.4180)
+  block=3 layout=jepa_packed  upd=1 -> 12.5600s (lm=1.5477, jepa=0.1992)
+
+[Phase 2] Running short-window PyTorch Profiler attribution & trace export...
+  profiled ntp         : SDPA=memory_efficient_attention, repeat_kv=512, trace=trace_ntp.json.gz (2726.3 KiB)
+  profiled jepa_3seq   : SDPA=memory_efficient_attention, repeat_kv=512, trace=trace_jepa_3seq.json.gz (3958.5 KiB)
+  profiled jepa_packed : SDPA=memory_efficient_attention, repeat_kv=512, trace=trace_jepa_packed.json.gz (4669.7 KiB)
+
+[Done] Wrote results/part_b1/part_b1_a100_results.json (total wall time: 636.56s)
+=== Completed at 2026-12-03T03:34:34Z | Archive: part_b1_a100_artifacts_54350.tar.gz ===
