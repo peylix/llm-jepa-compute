@@ -113,7 +113,24 @@ def parse_exact_trace_kernels(trace_path: Path, trace_micro_steps: int, grad_acc
     full_ms["optimizer_and_grad_clip"] = opt_us / 1000.0
     tot = max(1e-6, sum(full_ms.values()))
     pct = {k: round(100.0 * v / tot, 2) for k, v in full_ms.items()}
-    return {"ms": full_ms, "pct": pct, "total_gpu_s": tot / 1000.0}
+
+    sync_evs = [e for e in evs if "cudaStreamSynchronize" in e.get("name", "")]
+    sync_micro = sum(1 for e in sync_evs if e["ts"] < gpu_opt_ts)
+    sync_opt = sum(1 for e in sync_evs if e["ts"] >= gpu_opt_ts)
+    cuda_stream_sync = {
+        "sync_calls_in_trace": len(sync_evs),
+        "sync_calls_micro_only": sync_micro,
+        "sync_calls_opt_step": sync_opt,
+        "sync_calls_scaled_full_update": int(round(sync_micro * scale + sync_opt)),
+    }
+    return {
+        "ms": full_ms,
+        "pct": pct,
+        "total_gpu_s": tot / 1000.0,
+        "raw_trace_micro_ms": {k: v / 1000.0 for k, v in micro_cats.items()},
+        "scale_factor": scale,
+        "cuda_stream_sync": cuda_stream_sync,
+    }
 
 
 def extract_additive_step_components_s(
@@ -285,6 +302,79 @@ def main() -> None:
         k: extract_additive_step_components_s(timing[k], prof[k], trace_kernels.get(k))
         for k in LAYOUTS
     }
+
+    # Persist exact kernel breakdown numbers as a JSON artifact
+    trace_micro_steps = data["settings"]["trace_micro_steps"]
+    grad_accum = data["settings"]["grad_accum"]
+    kernel_breakdown_payload: dict = {
+        "source_results_json": str(in_path.name),
+        "methodology": {
+            "trace_micro_steps": trace_micro_steps,
+            "grad_accum": grad_accum,
+            "micro_step_scale_factor": grad_accum / trace_micro_steps,
+            "note": (
+                "Non-overlapping device-side CUDA events (cat in {kernel, gpu_memcpy, gpu_memset}) "
+                "from 4 profiled micro-steps scaled by 32/4 = 8x, plus 1 unscaled optimizer + grad-clip step. "
+                "Host/sync gap is unprofiled mean_step_s minus total active GPU kernel time."
+            ),
+        },
+        "layouts": {},
+    }
+    hyp_b1 = data.get("hypothesis_diagnosis_b1", {}) or {}
+    for k in LAYOUTS:
+        tk = trace_kernels.get(k)
+        if tk is None:
+            continue
+        wall_s = timing[k]["mean_step_s"]
+        gap_s = max(0.0, wall_s - tk["total_gpu_s"])
+        tms = tk["ms"]
+        sync_info = dict(tk["cuda_stream_sync"])
+        extrap_key = "profiler_8_microstep_extrapolated_sync_calls"
+        if extrap_key in prof[k]:
+            sync_info[extrap_key] = prof[k][extrap_key]
+        elif extrap_key in hyp_b1:
+            sync_info[extrap_key] = hyp_b1[extrap_key]
+        kernel_breakdown_payload["layouts"][k] = {
+            "chrome_trace": data.get("chrome_traces", {}).get(k),
+            "unprofiled_mean_step_s": round(wall_s, 6),
+            "active_gpu_kernel_s": round(tk["total_gpu_s"], 6),
+            "host_mask_sync_gap_s": round(gap_s, 6),
+            "host_mask_sync_gap_ms": round(1000.0 * gap_s, 2),
+            "host_mask_sync_gap_pct_of_wall": round(100.0 * gap_s / wall_s, 2),
+            "cuda_stream_sync": sync_info,
+            "categories_ms": {cat: round(val, 2) for cat, val in tms.items()},
+            "categories_pct_of_active_gpu": tk["pct"],
+            "categories_pct_of_unprofiled_wall": {
+                cat: round(100.0 * (val / 1000.0) / wall_s, 2) for cat, val in tms.items()
+            },
+            "report_table_grouped_ms": {
+                "backbone_gemm_proj_mlp_ms": round(tms.get("backbone_gemm_proj_mlp", 0.0), 2),
+                "pointwise_norm_act_copy_ms": round(tms.get("pointwise_norm_act_copy", 0.0), 2),
+                "lm_head_gemm_align1_ms": round(tms.get("lm_head_gemm_align1", 0.0), 2),
+                "sdpa_attention_kernel_ms": round(tms.get("sdpa_attention_kernel", 0.0), 2),
+                "loss_kernels_ms": round(tms.get("loss_kernels", 0.0), 2),
+                "memcpy_plus_memset_ms": round(
+                    tms.get("memcpy_h2d_d2h_d2d", 0.0) + tms.get("memset", 0.0), 2
+                ),
+                "other_plus_optimizer_grad_clip_ms": round(
+                    tms.get("other_gpu_kernel", 0.0) + tms.get("optimizer_and_grad_clip", 0.0), 2
+                ),
+                "memcpy_memset_optimizer_other_combined_ms": round(
+                    tms.get("memcpy_h2d_d2h_d2d", 0.0)
+                    + tms.get("memset", 0.0)
+                    + tms.get("other_gpu_kernel", 0.0)
+                    + tms.get("optimizer_and_grad_clip", 0.0),
+                    2,
+                ),
+                "host_mask_sync_gap_ms": round(1000.0 * gap_s, 2),
+            },
+            "additive_module_wall_breakdown_s": {
+                ck: round(cv, 4) for ck, cv in comp_by_lay[k].items()
+            },
+        }
+    kb_path = in_path.parent / "part_b1_kernel_breakdown.json"
+    kb_path.write_text(json.dumps(kernel_breakdown_payload, indent=2) + "\n")
+    print(f"Wrote kernel breakdown to {kb_path}")
 
     bottoms = np.zeros(len(LAYOUTS))
     for cname, ccol in comp_palette:

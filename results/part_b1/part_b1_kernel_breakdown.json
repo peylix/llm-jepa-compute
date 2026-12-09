@@ -1,0 +1,215 @@
+{
+  "source_results_json": "part_b1_a100_results.json",
+  "methodology": {
+    "trace_micro_steps": 4,
+    "grad_accum": 32,
+    "micro_step_scale_factor": 8.0,
+    "note": "Non-overlapping device-side CUDA events (cat in {kernel, gpu_memcpy, gpu_memset}) from 4 profiled micro-steps scaled by 32/4 = 8x, plus 1 unscaled optimizer + grad-clip step. Host/sync gap is unprofiled mean_step_s minus total active GPU kernel time."
+  },
+  "layouts": {
+    "ntp": {
+      "chrome_trace": "results/part_b1/traces/trace_ntp.json.gz",
+      "unprofiled_mean_step_s": 6.0032,
+      "active_gpu_kernel_s": 6.107361,
+      "host_mask_sync_gap_s": 0.0,
+      "host_mask_sync_gap_ms": 0.0,
+      "host_mask_sync_gap_pct_of_wall": 0.0,
+      "cuda_stream_sync": {
+        "sync_calls_in_trace": 20,
+        "sync_calls_micro_only": 20,
+        "sync_calls_opt_step": 0,
+        "sync_calls_scaled_full_update": 160
+      },
+      "categories_ms": {
+        "pointwise_norm_act_copy": 1466.81,
+        "sdpa_attention_kernel": 422.88,
+        "backbone_gemm_proj_mlp": 2501.29,
+        "memset": 5.71,
+        "memcpy_h2d_d2h_d2d": 39.7,
+        "other_gpu_kernel": 57.88,
+        "lm_head_gemm_align1": 1362.07,
+        "loss_kernels": 203.51,
+        "optimizer_and_grad_clip": 47.51
+      },
+      "categories_pct_of_active_gpu": {
+        "pointwise_norm_act_copy": 24.02,
+        "sdpa_attention_kernel": 6.92,
+        "backbone_gemm_proj_mlp": 40.96,
+        "memset": 0.09,
+        "memcpy_h2d_d2h_d2d": 0.65,
+        "other_gpu_kernel": 0.95,
+        "lm_head_gemm_align1": 22.3,
+        "loss_kernels": 3.33,
+        "optimizer_and_grad_clip": 0.78
+      },
+      "categories_pct_of_unprofiled_wall": {
+        "pointwise_norm_act_copy": 24.43,
+        "sdpa_attention_kernel": 7.04,
+        "backbone_gemm_proj_mlp": 41.67,
+        "memset": 0.1,
+        "memcpy_h2d_d2h_d2d": 0.66,
+        "other_gpu_kernel": 0.96,
+        "lm_head_gemm_align1": 22.69,
+        "loss_kernels": 3.39,
+        "optimizer_and_grad_clip": 0.79
+      },
+      "report_table_grouped_ms": {
+        "backbone_gemm_proj_mlp_ms": 2501.29,
+        "pointwise_norm_act_copy_ms": 1466.81,
+        "lm_head_gemm_align1_ms": 1362.07,
+        "sdpa_attention_kernel_ms": 422.88,
+        "loss_kernels_ms": 203.51,
+        "memcpy_plus_memset_ms": 45.41,
+        "other_plus_optimizer_grad_clip_ms": 105.39,
+        "memcpy_memset_optimizer_other_combined_ms": 150.8,
+        "host_mask_sync_gap_ms": 0.0
+      },
+      "additive_module_wall_breakdown_s": {
+        "Host / Mask & Pack / Sync Gap": 0.1458,
+        "Fwd: Attention (Proj+SDPA)": 0.4567,
+        "Fwd: MLP + Embed/RMSNorm": 0.7241,
+        "Fwd: 128K lm_head + Losses": 0.6469,
+        "Grad-Ckpt Recomputation": 1.0048,
+        "Bwd: 16-Layer Gradients": 2.0587,
+        "Bwd: 128K lm_head + Losses": 0.9187,
+        "Optimizer + Grad Clip": 0.0475
+      }
+    },
+    "jepa_3seq": {
+      "chrome_trace": "results/part_b1/traces/trace_jepa_3seq.json.gz",
+      "unprofiled_mean_step_s": 17.1221,
+      "active_gpu_kernel_s": 16.305378,
+      "host_mask_sync_gap_s": 0.816722,
+      "host_mask_sync_gap_ms": 816.72,
+      "host_mask_sync_gap_pct_of_wall": 4.77,
+      "cuda_stream_sync": {
+        "sync_calls_in_trace": 3112,
+        "sync_calls_micro_only": 3112,
+        "sync_calls_opt_step": 0,
+        "sync_calls_scaled_full_update": 24896
+      },
+      "categories_ms": {
+        "pointwise_norm_act_copy": 4183.26,
+        "backbone_gemm_proj_mlp": 6124.13,
+        "memset": 4.57,
+        "memcpy_h2d_d2h_d2d": 156.76,
+        "other_gpu_kernel": 141.72,
+        "sdpa_attention_kernel": 1077.2,
+        "lm_head_gemm_align1": 3963.67,
+        "loss_kernels": 606.58,
+        "optimizer_and_grad_clip": 47.48
+      },
+      "categories_pct_of_active_gpu": {
+        "pointwise_norm_act_copy": 25.66,
+        "backbone_gemm_proj_mlp": 37.56,
+        "memset": 0.03,
+        "memcpy_h2d_d2h_d2d": 0.96,
+        "other_gpu_kernel": 0.87,
+        "sdpa_attention_kernel": 6.61,
+        "lm_head_gemm_align1": 24.31,
+        "loss_kernels": 3.72,
+        "optimizer_and_grad_clip": 0.29
+      },
+      "categories_pct_of_unprofiled_wall": {
+        "pointwise_norm_act_copy": 24.43,
+        "backbone_gemm_proj_mlp": 35.77,
+        "memset": 0.03,
+        "memcpy_h2d_d2h_d2d": 0.92,
+        "other_gpu_kernel": 0.83,
+        "sdpa_attention_kernel": 6.29,
+        "lm_head_gemm_align1": 23.15,
+        "loss_kernels": 3.54,
+        "optimizer_and_grad_clip": 0.28
+      },
+      "report_table_grouped_ms": {
+        "backbone_gemm_proj_mlp_ms": 6124.13,
+        "pointwise_norm_act_copy_ms": 4183.26,
+        "lm_head_gemm_align1_ms": 3963.67,
+        "sdpa_attention_kernel_ms": 1077.2,
+        "loss_kernels_ms": 606.58,
+        "memcpy_plus_memset_ms": 161.33,
+        "other_plus_optimizer_grad_clip_ms": 189.2,
+        "memcpy_memset_optimizer_other_combined_ms": 350.54,
+        "host_mask_sync_gap_ms": 816.72
+      },
+      "additive_module_wall_breakdown_s": {
+        "Host / Mask & Pack / Sync Gap": 1.7557,
+        "Fwd: Attention (Proj+SDPA)": 0.6456,
+        "Fwd: MLP + Embed/RMSNorm": 1.8363,
+        "Fwd: 128K lm_head + Losses": 2.0516,
+        "Grad-Ckpt Recomputation": 2.4623,
+        "Bwd: 16-Layer Gradients": 5.8044,
+        "Bwd: 128K lm_head + Losses": 2.5186,
+        "Optimizer + Grad Clip": 0.0475
+      }
+    },
+    "jepa_packed": {
+      "chrome_trace": "results/part_b1/traces/trace_jepa_packed.json.gz",
+      "unprofiled_mean_step_s": 12.541,
+      "active_gpu_kernel_s": 11.505217,
+      "host_mask_sync_gap_s": 1.035783,
+      "host_mask_sync_gap_ms": 1035.78,
+      "host_mask_sync_gap_pct_of_wall": 8.26,
+      "cuda_stream_sync": {
+        "sync_calls_in_trace": 5552,
+        "sync_calls_micro_only": 5550,
+        "sync_calls_opt_step": 2,
+        "sync_calls_scaled_full_update": 44402
+      },
+      "categories_ms": {
+        "memcpy_h2d_d2h_d2d": 163.08,
+        "pointwise_norm_act_copy": 2926.68,
+        "other_gpu_kernel": 101.48,
+        "backbone_gemm_proj_mlp": 4286.41,
+        "sdpa_attention_kernel": 749.07,
+        "memset": 8.51,
+        "lm_head_gemm_align1": 2818.16,
+        "loss_kernels": 404.36,
+        "optimizer_and_grad_clip": 47.47
+      },
+      "categories_pct_of_active_gpu": {
+        "memcpy_h2d_d2h_d2d": 1.42,
+        "pointwise_norm_act_copy": 25.44,
+        "other_gpu_kernel": 0.88,
+        "backbone_gemm_proj_mlp": 37.26,
+        "sdpa_attention_kernel": 6.51,
+        "memset": 0.07,
+        "lm_head_gemm_align1": 24.49,
+        "loss_kernels": 3.51,
+        "optimizer_and_grad_clip": 0.41
+      },
+      "categories_pct_of_unprofiled_wall": {
+        "memcpy_h2d_d2h_d2d": 1.3,
+        "pointwise_norm_act_copy": 23.34,
+        "other_gpu_kernel": 0.81,
+        "backbone_gemm_proj_mlp": 34.18,
+        "sdpa_attention_kernel": 5.97,
+        "memset": 0.07,
+        "lm_head_gemm_align1": 22.47,
+        "loss_kernels": 3.22,
+        "optimizer_and_grad_clip": 0.38
+      },
+      "report_table_grouped_ms": {
+        "backbone_gemm_proj_mlp_ms": 4286.41,
+        "pointwise_norm_act_copy_ms": 2926.68,
+        "lm_head_gemm_align1_ms": 2818.16,
+        "sdpa_attention_kernel_ms": 749.07,
+        "loss_kernels_ms": 404.36,
+        "memcpy_plus_memset_ms": 171.59,
+        "other_plus_optimizer_grad_clip_ms": 148.95,
+        "memcpy_memset_optimizer_other_combined_ms": 320.55,
+        "host_mask_sync_gap_ms": 1035.78
+      },
+      "additive_module_wall_breakdown_s": {
+        "Host / Mask & Pack / Sync Gap": 1.8775,
+        "Fwd: Attention (Proj+SDPA)": 0.4661,
+        "Fwd: MLP + Embed/RMSNorm": 1.2407,
+        "Fwd: 128K lm_head + Losses": 1.3734,
+        "Grad-Ckpt Recomputation": 1.6905,
+        "Bwd: 16-Layer Gradients": 3.9961,
+        "Bwd: 128K lm_head + Losses": 1.8491,
+        "Optimizer + Grad Clip": 0.0475
+      }
+    }
+  }
+}
