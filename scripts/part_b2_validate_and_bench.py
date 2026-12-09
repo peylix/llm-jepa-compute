@@ -56,6 +56,10 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from jepa_hpml.env import collect_run_info  # noqa: E402
+from jepa_hpml.optimizations import (  # noqa: E402
+    forward_jepa_packed_h2,
+    forward_ntp_h1_h2b,
+)
 from jepa_hpml.tail_trim import (  # noqa: E402
     build_ntp_tail_trimmed_inputs,
     build_packed_tail_trimmed_inputs,
@@ -95,9 +99,12 @@ PROMOTION_MIN_SPEEDUP_PCT = 10.0
 BENCH_CONFIGS = [
     "ntp",
     "ntp_tail_trim",
+    "ntp_h1_h2b",
     "jepa_packed",
     "jepa_packed_vec_mask_512",
     "jepa_packed_tail_trim",
+    "jepa_packed_h2b_active_lm_head",
+    "jepa_packed_h1_h2b",
 ]
 
 
@@ -105,7 +112,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    p.add_argument("--model", default="meta-llama/Llama-3.2-1B-Instruct")
+    p.add_argument("--model", default="unsloth/Llama-3.2-1B-Instruct")
     p.add_argument("--train-file", default=str(DATASETS_DIR / "synth_train.jsonl"))
     p.add_argument("--max-length", type=int, default=512)
     p.add_argument("--batch-size", type=int, default=4)
@@ -121,6 +128,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--updates-per-block", type=int, default=2)
     p.add_argument("--warmup-updates", type=int, default=1)
     p.add_argument("--out-dir", default=str(REPO_ROOT / "results" / "part_b2"))
+    p.add_argument("--fixed-date", default="03 Dec 2026")
+    p.add_argument(
+        "--bench-despite-gate-fail",
+        action="store_true",
+        help="Run Gate 3 speed/memory benchmark for Post-Gate study even when Gate 2 BF16 fails (keeps promoted_to_full_train=False).",
+    )
     p.add_argument("--smoke-cpu", action="store_true")
     p.add_argument("--allow-non-a100", action="store_true")
     return p.parse_args()
@@ -584,6 +597,30 @@ def run_config_micro_step(
         (out.loss / args.grad_accum).backward()
         return float(out.loss.detach().cpu()), 0.0, s_trim
 
+    if cfg_name == "ntp_h1_h2b":
+        lm_loss, _, s_trim = forward_ntp_h1_h2b(model, batch_gpu, align_to=args.align_to)
+        (lm_loss / args.grad_accum).backward()
+        return float(lm_loss.detach().cpu()), 0.0, s_trim
+
+    if cfg_name in ("jepa_packed_h2b_active_lm_head", "jepa_packed_h1_h2b"):
+        res = forward_jepa_packed_h2(
+            model,
+            batch_gpu,
+            last_token=args.last_token,
+            lbd=args.lbd,
+            gamma=args.gamma,
+            active_lm_head_only=True,
+            trim_tail=(cfg_name == "jepa_packed_h1_h2b"),
+            align_to=args.align_to,
+            mask_dtype=model_dtype,
+        )
+        (res["total_loss"] / args.grad_accum).backward()
+        return (
+            float(res["lm_loss"].detach().cpu()),
+            float(res["jepa_loss"].detach().cpu()),
+            int(res["s_trim"]),
+        )
+
     bsz = batch_gpu["input_ids"].shape[0]
     if cfg_name == "jepa_packed":
         llm_in, idx_u, idx_a = build_official_b1_inputs(batch_gpu, args.last_token, model_dtype)
@@ -701,7 +738,7 @@ def main() -> None:
     block_log: list[dict[str, Any]] = []
     promotion_decision: dict[str, Any] = {}
 
-    if not correctness_passed:
+    if not correctness_passed and not args.bench_despite_gate_fail:
         print("\n[HALT] Correctness gate FAILED — skipping speed benchmark per protocol.")
         promotion_decision = {
             "correctness_passed": False,
@@ -709,7 +746,15 @@ def main() -> None:
             "reason": "Correctness gate (Gate 1 or Gate 2) failed pre-registered tolerances.",
         }
     else:
-        print("\n[Gate 3] Running single-session unprofiled alternating-block benchmark...")
+        if not correctness_passed:
+            print(
+                "\n[POST-GATE STUDY] Correctness gate FAILED pre-registered BF16 tolerance "
+                "(promoted_to_full_train remains False); proceeding with speed/memory benchmark "
+                "because --bench-despite-gate-fail is set.",
+                flush=True,
+            )
+        else:
+            print("\n[Gate 3] Running single-session unprofiled alternating-block benchmark...")
         t0 = time.perf_counter()
         weights_gib = (
             round(torch.cuda.memory_allocated(device) / (1024**3), 4)
@@ -823,6 +868,7 @@ def main() -> None:
 
         ntp_mean = statistics.fmean(times_by_cfg["ntp"])
         ntp_trim_mean = statistics.fmean(times_by_cfg["ntp_tail_trim"])
+        ntp_h1_h2b_mean = statistics.fmean(times_by_cfg["ntp_h1_h2b"])
         b1_mean = statistics.fmean(times_by_cfg["jepa_packed"])
         b1_std = statistics.stdev(times_by_cfg["jepa_packed"]) if len(times_by_cfg["jepa_packed"]) > 1 else 0.0
 
@@ -849,6 +895,7 @@ def main() -> None:
                 "extrapolated_252_updates_min": round(mean_s * 252.0 / 60.0, 2),
                 "ratio_vs_ntp_512": round(mean_s / ntp_mean, 4),
                 "ratio_vs_ntp_tail_trim": round(mean_s / ntp_trim_mean, 4),
+                "ratio_vs_ntp_h1_h2b": round(mean_s / ntp_h1_h2b_mean, 4),
                 "ratio_vs_b1_512": round(mean_s / b1_mean, 4),
                 "speedup_vs_b1_512_x": round(b1_mean / mean_s, 3),
                 "time_reduction_vs_b1_512_pct": round(100.0 * (1.0 - mean_s / b1_mean), 2),
@@ -877,8 +924,11 @@ def main() -> None:
             and margin_sigma >= 3.0
             and mem_ok
         )
+        h1_h2b_mean = timing_summary["jepa_packed_h1_h2b"]["mean_step_s"]
+        h2b_mean = timing_summary["jepa_packed_h2b_active_lm_head"]["mean_step_s"]
         promotion_decision = {
             "correctness_passed": correctness_passed,
+            "bench_despite_gate_fail": bool(args.bench_despite_gate_fail),
             "time_reduction_vs_b1_pct": red_pct,
             "speedup_vs_b1_x": round(b1_mean / cand_mean, 3),
             "fair_cost_ratio_jepa_trim_vs_ntp_trim": round(cand_mean / ntp_trim_mean, 4),
@@ -886,6 +936,19 @@ def main() -> None:
             "ntp_tail_trim_time_reduction_pct": round(
                 100.0 * (1.0 - ntp_trim_mean / ntp_mean), 2
             ),
+            "h1_h2b_post_gate_summary": {
+                "jepa_h1_h2b_mean_step_s": h1_h2b_mean,
+                "ntp_h1_h2b_mean_step_s": round(ntp_h1_h2b_mean, 4),
+                "time_reduction_vs_b1_pct": timing_summary["jepa_packed_h1_h2b"]["time_reduction_vs_b1_512_pct"],
+                "speedup_vs_b1_x": round(b1_mean / h1_h2b_mean, 3),
+                "speedup_vs_h2b_x": round(h2b_mean / h1_h2b_mean, 3),
+                "fair_cost_ratio_jepa_h1_h2b_vs_ntp_h1_h2b": round(h1_h2b_mean / ntp_h1_h2b_mean, 4),
+                "memory_saved_vs_b1_gib": round(
+                    memory_summary["jepa_packed"]["peak_allocated_gib"]
+                    - memory_summary["jepa_packed_h1_h2b"]["peak_allocated_gib"],
+                    3,
+                ),
+            },
             "compile_cost_s": 0.0,
             "margin_in_combined_std": round(margin_sigma, 1),
             "memory_no_regression": mem_ok,
@@ -896,6 +959,11 @@ def main() -> None:
             ),
             "promotion_threshold_pct": PROMOTION_MIN_SPEEDUP_PCT,
             "promoted_to_full_train": promoted,
+            "strict_protocol_note": (
+                "Passed all pre-registered gates."
+                if correctness_passed
+                else "Failed pre-registered BF16 single-step tolerance; NOT promoted under main protocol (H2b remains strict protocol winner). Speed/memory measured under --bench-despite-gate-fail for Post-Gate BF16 shape-drift sensitivity study."
+            ),
         }
 
     ledger["total_wall_s"] = round(time.perf_counter() - t_start, 3)
@@ -918,7 +986,12 @@ def main() -> None:
         "promotion_decision": promotion_decision,
     }
 
-    out_name = "part_b2_smoke_cpu.json" if args.smoke_cpu else "part_b2_a100_gate_results.json"
+    if args.smoke_cpu:
+        out_name = "part_b2_smoke_cpu.json"
+    elif args.bench_despite_gate_fail:
+        out_name = "part_b2_post_gate_h1_bench_results.json"
+    else:
+        out_name = "part_b2_a100_gate_results.json"
     out_json = out_dir / out_name
     out_json.write_text(json.dumps(report, indent=2) + "\n")
     print(f"\n[Done] Wrote {out_json} | Promotion decision: {json.dumps(promotion_decision)}")

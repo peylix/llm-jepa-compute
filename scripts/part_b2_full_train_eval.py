@@ -50,6 +50,7 @@ from jepa_hpml.env import collect_run_info  # noqa: E402
 from jepa_hpml.optimizations import (  # noqa: E402
     forward_jepa_packed_h2,
     forward_ntp_active_lm_head,
+    forward_ntp_h1_h2b,
 )
 from jepa_hpml.tail_trim import (  # noqa: E402
     build_ntp_tail_trimmed_inputs,
@@ -71,11 +72,15 @@ def parse_args() -> argparse.Namespace:
         "--mode",
         required=True,
         choices=[
+            "ntp",
+            "jepa_packed",
             "jepa_packed_h2a_aux_hidden_only",
             "jepa_packed_h2b_active_lm_head",
             "ntp_active_lm_head",
             "jepa_packed_tail_trim",
             "ntp_tail_trim",
+            "jepa_packed_h1_h2b",
+            "ntp_h1_h2b",
         ],
         help="Training configuration to run.",
     )
@@ -98,6 +103,16 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--save-checkpoint", action="store_true", help="Save final model weights after training.")
     p.add_argument("--skip-eval", action="store_true", help="Skip test-set generation evaluation.")
     p.add_argument("--out-dir", required=True)
+    p.add_argument(
+        "--fixed-date",
+        default="03 Dec 2026",
+        help="Pin Llama-3.2 chat_template Today Date string (pass '' to disable).",
+    )
+    p.add_argument(
+        "--supervise-eot",
+        action="store_true",
+        help="Restore turn-ending <|eot_id|> labels masked out by DataCollatorForLanguageModeling (pad_token == eos_token).",
+    )
     p.add_argument("--smoke-cpu", action="store_true")
     p.add_argument("--allow-non-a100", action="store_true")
     return p.parse_args()
@@ -111,8 +126,56 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+class EotSupervisedCollator:
+    """Wrap DataCollatorForLanguageModeling so real non-padding tokens retain input_ids as labels."""
+
+    def __init__(self, base: Any):
+        self.base = base
+
+    def __call__(self, features: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
+        batch = self.base(features)
+        batch["labels"] = torch.where(
+            batch["attention_mask"] == 1,
+            batch["input_ids"],
+            torch.full_like(batch["labels"], -100),
+        )
+        return batch
+
+
 def make_tail_trimmed_trainers(finetune_mod: Any):
     """Build Trainer subclasses without mutating ``upstream/``."""
+
+    class UnoptimizedPackedJEPATrainer(finetune_mod.RepresentationTrainer):
+        """Official upstream 2-seq packed JEPA with minimal BF16 4D mask dtype cast."""
+
+        def __init__(self, *args, **kwargs):
+            self.s_trim_history: list[int] = []
+            super().__init__(*args, **kwargs)
+
+        def build_with_additive_mask(self, inputs):
+            llm_inputs, skip_jepa = super().build_with_additive_mask(inputs)
+            model_dtype = next(self.model.parameters()).dtype
+            llm_inputs["attention_mask"] = llm_inputs["attention_mask"].to(dtype=model_dtype)
+            self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
+            return llm_inputs, skip_jepa
+
+    class UnoptimizedNTPTrainer(Trainer):
+        """Official upstream --regular NTP Trainer with s_trim_history tracking."""
+
+        def __init__(self, *args, **kwargs):
+            self.s_trim_history: list[int] = []
+            super().__init__(*args, **kwargs)
+
+        def compute_loss(
+            self, model, inputs, return_outputs=False, num_items_in_batch=None
+        ):
+            self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
+            return super().compute_loss(
+                model,
+                inputs,
+                return_outputs=return_outputs,
+                num_items_in_batch=num_items_in_batch,
+            )
 
     class TailTrimmedPackedJEPATrainer(finetune_mod.RepresentationTrainer):
         def __init__(self, *args, align_to: int = 16, **kwargs):
@@ -156,15 +219,24 @@ def make_tail_trimmed_trainers(finetune_mod: Any):
             )
 
     class H2PackedJEPATrainer(finetune_mod.RepresentationTrainer):
-        def __init__(self, *args, active_lm_head_only: bool = False, **kwargs):
+        def __init__(
+            self,
+            *args,
+            active_lm_head_only: bool = False,
+            trim_tail: bool = False,
+            align_to: int = 16,
+            **kwargs,
+        ):
             self.active_lm_head_only = active_lm_head_only
+            self.trim_tail = trim_tail
+            self.align_to = align_to
             self.s_trim_history: list[int] = []
             super().__init__(*args, **kwargs)
 
         def compute_loss(
             self, model, inputs, return_outputs=False, num_items_in_batch=None
         ):
-            model_dtype = next(model.parameters()).dtype
+            model_dtype = next(self.model.parameters()).dtype
             res = forward_jepa_packed_h2(
                 model,
                 inputs,
@@ -172,27 +244,42 @@ def make_tail_trimmed_trainers(finetune_mod: Any):
                 lbd=self.lbd,
                 gamma=self.gamma,
                 active_lm_head_only=self.active_lm_head_only,
+                trim_tail=self.trim_tail,
+                align_to=self.align_to,
                 mask_dtype=model_dtype,
             )
-            self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
+            self.s_trim_history.append(int(res["s_trim"]))
             total_loss = res["total_loss"]
             return (total_loss, res) if return_outputs else total_loss
 
     class ActiveLMHeadNTPTrainer(Trainer):
-        def __init__(self, *args, **kwargs):
+        def __init__(self, *args, trim_tail: bool = False, align_to: int = 16, **kwargs):
+            self.trim_tail = trim_tail
+            self.align_to = align_to
             self.s_trim_history: list[int] = []
             super().__init__(*args, **kwargs)
 
         def compute_loss(
             self, model, inputs, return_outputs=False, num_items_in_batch=None
         ):
-            lm_loss, last_h = forward_ntp_active_lm_head(
-                model, inputs, num_items_in_batch=num_items_in_batch
-            )
-            self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
+            if self.trim_tail:
+                lm_loss, last_h, s_trim = forward_ntp_h1_h2b(
+                    model,
+                    inputs,
+                    align_to=self.align_to,
+                    num_items_in_batch=num_items_in_batch,
+                )
+                self.s_trim_history.append(int(s_trim))
+            else:
+                lm_loss, last_h = forward_ntp_active_lm_head(
+                    model, inputs, num_items_in_batch=num_items_in_batch
+                )
+                self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
             return (lm_loss, {"last_hidden_state": last_h}) if return_outputs else lm_loss
 
     return (
+        UnoptimizedPackedJEPATrainer,
+        UnoptimizedNTPTrainer,
         TailTrimmedPackedJEPATrainer,
         TailTrimmedNTPTrainer,
         H2PackedJEPATrainer,
@@ -368,7 +455,12 @@ def main() -> None:
 
     # 2. Load & tokenize dataset using upstream loader
     t_data0 = time.perf_counter()
-    is_regular = args.mode in ("ntp_tail_trim", "ntp_active_lm_head")
+    is_regular = args.mode in (
+        "ntp",
+        "ntp_tail_trim",
+        "ntp_active_lm_head",
+        "ntp_h1_h2b",
+    )
     train_dataset = finetune_mod.load_and_prepare_dataset(
         args.train_file,
         tokenizer,
@@ -386,11 +478,14 @@ def main() -> None:
     dataset_prep_s = time.perf_counter() - t_data0
     print(f"Prepared train_dataset: {len(train_dataset)} examples in {dataset_prep_s:.2f}s", flush=True)
 
-    data_collator = DataCollatorForLanguageModeling(
+    data_collator: Any = DataCollatorForLanguageModeling(
         tokenizer=tokenizer,
         mlm=False,
         pad_to_multiple_of=None,
     )
+    if args.supervise_eot:
+        data_collator = EotSupervisedCollator(data_collator)
+        print("[info] Enabled EotSupervisedCollator (--supervise-eot).", flush=True)
 
     trainer_out_dir = out_dir / "trainer_work"
     training_args = TrainingArguments(
@@ -421,12 +516,39 @@ def main() -> None:
     )
 
     (
+        UnoptimizedPackedJEPATrainer,
+        UnoptimizedNTPTrainer,
         TailTrimmedPackedJEPATrainer,
         TailTrimmedNTPTrainer,
         H2PackedJEPATrainer,
         ActiveLMHeadNTPTrainer,
     ) = make_tail_trimmed_trainers(finetune_mod)
-    if args.mode == "ntp_tail_trim":
+    if args.mode == "ntp":
+        trainer = UnoptimizedNTPTrainer(
+            model=model,
+            args=training_args,
+            train_dataset=train_dataset,
+            processing_class=tokenizer,
+            data_collator=data_collator,
+        )
+    elif args.mode == "jepa_packed":
+        trainer = UnoptimizedPackedJEPATrainer(
+            model=model,
+            args=training_args,
+            train_dataset=train_dataset,
+            processing_class=tokenizer,
+            data_collator=data_collator,
+            lbd=args.lbd,
+            gamma=args.gamma,
+            last_token=args.last_token,
+            debug=0,
+            additive_mask=True,
+            jepa_l2=False,
+            jepa_mse=False,
+            infonce=False,
+            jepa_ratio=-1.0,
+        )
+    elif args.mode == "ntp_tail_trim":
         trainer = TailTrimmedNTPTrainer(
             model=model,
             args=training_args,
@@ -435,15 +557,21 @@ def main() -> None:
             data_collator=data_collator,
             align_to=args.align_to,
         )
-    elif args.mode == "ntp_active_lm_head":
+    elif args.mode in ("ntp_active_lm_head", "ntp_h1_h2b"):
         trainer = ActiveLMHeadNTPTrainer(
             model=model,
             args=training_args,
             train_dataset=train_dataset,
             processing_class=tokenizer,
             data_collator=data_collator,
+            trim_tail=(args.mode == "ntp_h1_h2b"),
+            align_to=args.align_to,
         )
-    elif args.mode in ("jepa_packed_h2a_aux_hidden_only", "jepa_packed_h2b_active_lm_head"):
+    elif args.mode in (
+        "jepa_packed_h2a_aux_hidden_only",
+        "jepa_packed_h2b_active_lm_head",
+        "jepa_packed_h1_h2b",
+    ):
         trainer = H2PackedJEPATrainer(
             model=model,
             args=training_args,
@@ -459,9 +587,11 @@ def main() -> None:
             jepa_mse=False,
             infonce=False,
             jepa_ratio=-1.0,
-            active_lm_head_only=(args.mode == "jepa_packed_h2b_active_lm_head"),
+            active_lm_head_only=(args.mode != "jepa_packed_h2a_aux_hidden_only"),
+            trim_tail=(args.mode == "jepa_packed_h1_h2b"),
+            align_to=args.align_to,
         )
-    else:
+    elif args.mode == "jepa_packed_tail_trim":
         trainer = TailTrimmedPackedJEPATrainer(
             model=model,
             args=training_args,
@@ -479,6 +609,8 @@ def main() -> None:
             jepa_ratio=-1.0,
             align_to=args.align_to,
         )
+    else:
+        raise ValueError(f"Unsupported mode: {args.mode}")
 
     gpu_tel_before = query_gpu_telemetry()
     if device.type == "cuda":

@@ -24,13 +24,16 @@ eliminating two dominant bottlenecks identified in Part B-1:
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 import torch
 import torch.nn.functional as F
 from transformers.loss.loss_utils import fixed_cross_entropy
 
-from jepa_hpml.tail_trim import build_packed_tail_trimmed_inputs
+from jepa_hpml.tail_trim import (
+    build_ntp_tail_trimmed_inputs,
+    build_packed_tail_trimmed_inputs,
+)
 
 
 def compute_active_lm_loss(
@@ -76,6 +79,23 @@ def forward_ntp_active_lm_head(
     return lm_loss, last_hidden
 
 
+def forward_ntp_h1_h2b(
+    model: torch.nn.Module,
+    inputs: dict[str, torch.Tensor],
+    *,
+    align_to: int = 16,
+    num_items_in_batch: Optional[torch.Tensor] = None,
+) -> tuple[torch.Tensor, torch.Tensor, int]:
+    """Fair-comparison NTP combining H1 micro-batch tail trimming + H2b active ``lm_head``."""
+    trimmed, s_trim = build_ntp_tail_trimmed_inputs(inputs, align_to=align_to)
+    lm_loss, last_hidden = forward_ntp_active_lm_head(
+        model,
+        trimmed,
+        num_items_in_batch=num_items_in_batch,
+    )
+    return lm_loss, last_hidden, s_trim
+
+
 def forward_jepa_packed_h2(
     model: torch.nn.Module,
     batch: dict[str, torch.Tensor],
@@ -84,23 +104,25 @@ def forward_jepa_packed_h2(
     lbd: float = 1.0,
     gamma: float = 1.0,
     active_lm_head_only: bool = False,
+    trim_tail: bool = False,
+    align_to: int = 16,
     mask_dtype: Optional[torch.dtype] = None,
-) -> dict[str, torch.Tensor]:
-    """Forward pass for H2a (``active_lm_head_only=False``) or H2b (``True``) packed JEPA.
+) -> dict[str, Any]:
+    """Forward pass for H2a (``active_lm_head_only=False``), H2b (``True``), or H1+H2b (``trim_tail=True``).
 
     Returns dict with ``total_loss``, ``lm_loss``, ``jepa_loss``, ``last_hidden``,
-    ``user_embedding``, ``assistant_embedding``.
+    ``user_embedding``, ``assistant_embedding``, and ``s_trim``.
     """
     if mask_dtype is None:
         mask_dtype = next(model.parameters()).dtype
 
     bsz = batch["input_ids"].shape[0]
-    llm_inputs, idx_u, idx_a, _ = build_packed_tail_trimmed_inputs(
+    llm_inputs, idx_u, idx_a, s_trim = build_packed_tail_trimmed_inputs(
         batch,
         last_token=last_token,
-        align_to=16,
+        align_to=align_to,
         mask_dtype=mask_dtype,
-        trim_tail=False,
+        trim_tail=trim_tail,
         vectorized_mask=True,
     )
 
@@ -138,4 +160,5 @@ def forward_jepa_packed_h2(
         "last_hidden": last_hidden,
         "user_embedding": user_emb,
         "assistant_embedding": asst_emb,
+        "s_trim": s_trim,
     }

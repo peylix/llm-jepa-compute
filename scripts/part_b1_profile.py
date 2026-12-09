@@ -130,6 +130,11 @@ def parse_args() -> argparse.Namespace:
         help="Directory for JSON results and Chrome traces.",
     )
     p.add_argument(
+        "--fixed-date",
+        default="03 Dec 2026",
+        help="Pin Llama-3.2 chat_template Today Date string (pass empty string '' to keep dynamic strftime_now).",
+    )
+    p.add_argument(
         "--smoke-cpu",
         action="store_true",
         help="Run a fast local CPU smoke test using a tiny random Llama config and local char/word tokenizer.",
@@ -329,6 +334,18 @@ def build_model_and_tokenizer(
     # Enforce official Llama-3.2-1B-Instruct right-padding & eos pad_token convention
     tokenizer.padding_side = "right"
     tokenizer.pad_token = tokenizer.eos_token
+
+    fixed_date = getattr(args, "fixed_date", "03 Dec 2026")
+    chat_tpl = getattr(tokenizer, "chat_template", None)
+    if fixed_date and isinstance(chat_tpl, str):
+        needle = 'strftime_now("%d %b %Y")'
+        assert needle in chat_tpl, "chat template 里找不到日期语句"
+        tokenizer.chat_template = chat_tpl.replace(needle, f'"{fixed_date}"')
+        rendered_check = tokenizer.apply_chat_template(
+            [{"role": "user", "content": "hi"}], tokenize=False
+        )
+        assert f"Today Date: {fixed_date}" in rendered_check, "固定日期未生效"
+        print(f"[info] Pinned chat_template Today Date to: {fixed_date!r}", flush=True)
 
     special_tokens = [
         "<|predictor_1|>",

@@ -7,7 +7,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=12
 #SBATCH --mem=64G
-#SBATCH --time=01:05:00
+#SBATCH --time=01:30:00
 #SBATCH --export=NONE
 #SBATCH --output=part_b2_jepa_%j.out
 
