@@ -1,0 +1,315 @@
+{
+  "stage": "Part B-2 (Stage 3b) \u2014 Full 4-Epoch Validation & Fair-Comparison Eval",
+  "mode": "jepa_packed_h2b_active_lm_head",
+  "smoke_cpu": false,
+  "timestamp_utc": "2026-12-08T06:32:38.112594+00:00",
+  "run_info": {
+    "time_utc": "2026-12-08T06:32:38+00:00",
+    "host": "b-19-24",
+    "argv": [
+      "scripts/part_b2_full_train_eval.py",
+      "--mode",
+      "jepa_packed_h2b_active_lm_head",
+      "--model",
+      "unsloth/Llama-3.2-1B-Instruct",
+      "--fixed-date",
+      "03 Dec 2026",
+      "--out-dir",
+      "results/part_b2/eot_jepa_h2b",
+      "--supervise-eot"
+    ],
+    "git": {
+      "repo": {
+        "commit": "9a9fe73dbe79945e33c7bd9fbde0745c1cb4807e",
+        "dirty": true
+      },
+      "upstream": {
+        "commit": "ea0017c654ad917066ff32afc88276bea8ca5f7e",
+        "dirty": true
+      }
+    },
+    "python": "3.11.18",
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "transformers": "4.55.2",
+    "peft": "0.17.0",
+    "gpu": {
+      "name": "NVIDIA A100-SXM4-40GB",
+      "memory_gb": 42.4,
+      "count": 1,
+      "driver": "610.43.02"
+    }
+  },
+  "settings": {
+    "mode": "jepa_packed_h2b_active_lm_head",
+    "model": "unsloth/Llama-3.2-1B-Instruct",
+    "train_file": "/scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl",
+    "test_file": "/scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_test.jsonl",
+    "max_length": 512,
+    "batch_size": 4,
+    "grad_accum": 32,
+    "num_epochs": 4.0,
+    "lr": 2e-05,
+    "seed": 82,
+    "predictors": 1,
+    "lbd": 1.0,
+    "gamma": 1.0,
+    "last_token": -2,
+    "align_to": 16,
+    "max_new_tokens": 128,
+    "max_eval_examples": 0,
+    "save_checkpoint": false,
+    "skip_eval": false,
+    "out_dir": "results/part_b2/eot_jepa_h2b",
+    "fixed_date": "03 Dec 2026",
+    "supervise_eot": true,
+    "smoke_cpu": false,
+    "allow_non_a100": false
+  },
+  "training": {
+    "global_step": 252,
+    "epochs_completed": 4.0,
+    "train_loss": 8.895048202030242,
+    "train_wall_no_save_s": 2098.488,
+    "train_wall_no_save_min": 34.9748,
+    "sec_per_update": 8.3273,
+    "peak_allocated_gib": 11.5344,
+    "peak_reserved_gib": 12.543,
+    "s_trim_stats": {
+      "micro_steps": 8000,
+      "mean_s_trim": 512.0,
+      "min_s_trim": 512,
+      "max_s_trim": 512
+    },
+    "log_history": [
+      {
+        "loss": 54.8751,
+        "grad_norm": 188.0,
+        "learning_rate": 1.928571428571429e-05,
+        "epoch": 0.16,
+        "step": 10
+      },
+      {
+        "loss": 19.3609,
+        "grad_norm": 242.0,
+        "learning_rate": 1.8492063492063493e-05,
+        "epoch": 0.32,
+        "step": 20
+      },
+      {
+        "loss": 15.4997,
+        "grad_norm": 536.0,
+        "learning_rate": 1.7698412698412698e-05,
+        "epoch": 0.48,
+        "step": 30
+      },
+      {
+        "loss": 10.8749,
+        "grad_norm": 364.0,
+        "learning_rate": 1.6904761904761906e-05,
+        "epoch": 0.64,
+        "step": 40
+      },
+      {
+        "loss": 7.7966,
+        "grad_norm": 94.0,
+        "learning_rate": 1.6111111111111115e-05,
+        "epoch": 0.8,
+        "step": 50
+      },
+      {
+        "loss": 6.7677,
+        "grad_norm": 86.0,
+        "learning_rate": 1.531746031746032e-05,
+        "epoch": 0.96,
+        "step": 60
+      },
+      {
+        "loss": 6.105,
+        "grad_norm": 78.0,
+        "learning_rate": 1.4523809523809524e-05,
+        "epoch": 1.112,
+        "step": 70
+      },
+      {
+        "loss": 6.2636,
+        "grad_norm": 64.5,
+        "learning_rate": 1.3730158730158731e-05,
+        "epoch": 1.272,
+        "step": 80
+      },
+      {
+        "loss": 6.0369,
+        "grad_norm": 63.75,
+        "learning_rate": 1.2936507936507937e-05,
+        "epoch": 1.432,
+        "step": 90
+      },
+      {
+        "loss": 5.8923,
+        "grad_norm": 48.5,
+        "learning_rate": 1.2142857142857142e-05,
+        "epoch": 1.592,
+        "step": 100
+      },
+      {
+        "loss": 5.9412,
+        "grad_norm": 64.5,
+        "learning_rate": 1.134920634920635e-05,
+        "epoch": 1.752,
+        "step": 110
+      },
+      {
+        "loss": 5.8929,
+        "grad_norm": 45.25,
+        "learning_rate": 1.0555555555555557e-05,
+        "epoch": 1.912,
+        "step": 120
+      },
+      {
+        "loss": 5.4305,
+        "grad_norm": 39.25,
+        "learning_rate": 9.761904761904762e-06,
+        "epoch": 2.064,
+        "step": 130
+      },
+      {
+        "loss": 5.6662,
+        "grad_norm": 47.0,
+        "learning_rate": 8.968253968253968e-06,
+        "epoch": 2.224,
+        "step": 140
+      },
+      {
+        "loss": 5.6494,
+        "grad_norm": 54.5,
+        "learning_rate": 8.174603174603175e-06,
+        "epoch": 2.384,
+        "step": 150
+      },
+      {
+        "loss": 5.6495,
+        "grad_norm": 44.5,
+        "learning_rate": 7.380952380952382e-06,
+        "epoch": 2.544,
+        "step": 160
+      },
+      {
+        "loss": 5.6357,
+        "grad_norm": 36.5,
+        "learning_rate": 6.587301587301588e-06,
+        "epoch": 2.7039999999999997,
+        "step": 170
+      },
+      {
+        "loss": 5.5963,
+        "grad_norm": 37.75,
+        "learning_rate": 5.793650793650795e-06,
+        "epoch": 2.864,
+        "step": 180
+      },
+      {
+        "loss": 5.3177,
+        "grad_norm": 41.75,
+        "learning_rate": 5e-06,
+        "epoch": 3.016,
+        "step": 190
+      },
+      {
+        "loss": 5.5532,
+        "grad_norm": 31.125,
+        "learning_rate": 4.206349206349207e-06,
+        "epoch": 3.176,
+        "step": 200
+      },
+      {
+        "loss": 5.4779,
+        "grad_norm": 32.0,
+        "learning_rate": 3.412698412698413e-06,
+        "epoch": 3.336,
+        "step": 210
+      },
+      {
+        "loss": 5.484,
+        "grad_norm": 31.75,
+        "learning_rate": 2.6190476190476192e-06,
+        "epoch": 3.496,
+        "step": 220
+      },
+      {
+        "loss": 5.5119,
+        "grad_norm": 40.25,
+        "learning_rate": 1.8253968253968254e-06,
+        "epoch": 3.656,
+        "step": 230
+      },
+      {
+        "loss": 5.5273,
+        "grad_norm": 30.625,
+        "learning_rate": 1.0317460317460317e-06,
+        "epoch": 3.816,
+        "step": 240
+      },
+      {
+        "loss": 5.5163,
+        "grad_norm": 32.75,
+        "learning_rate": 2.3809523809523811e-07,
+        "epoch": 3.976,
+        "step": 250
+      },
+      {
+        "train_runtime": 2098.2873,
+        "train_samples_per_second": 15.251,
+        "train_steps_per_second": 0.12,
+        "total_flos": 9.5664155394048e+16,
+        "train_loss": 8.895048202030242,
+        "epoch": 4.0,
+        "step": 252
+      }
+    ]
+  },
+  "evaluation": {
+    "status": "EVAL_COMPLETE",
+    "phase": "part_b2_full",
+    "mode": "jepa_packed_h2b_active_lm_head",
+    "seed": 82,
+    "examples": 2000,
+    "correct": 1685,
+    "exact_match": 0.8425,
+    "exact_match_pct": 84.25,
+    "max_new_tokens": 128,
+    "max_prompt_length": 512,
+    "evaluation_batch": 1,
+    "greedy": true,
+    "eval_wall_s": 539.896,
+    "test_sha256": "acfce67c9284bb97dc0b89ad9412b00f6464faf2dfbd2581dd4930140716e45d",
+    "predictions_jsonl_sha256": "e0b22b170e083de931a8eb9e5dea0bd7eda2a618191c9704d8375a2334a37a60"
+  },
+  "gpu_telemetry": {
+    "before_train": {
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "temp_c": 40.0,
+      "power_w": 52.67,
+      "sm_clock_mhz": 1095.0,
+      "mem_clock_mhz": 1215.0,
+      "gpu_util_pct": 0.0
+    },
+    "after_train": {
+      "gpu_name": "NVIDIA A100-SXM4-40GB",
+      "temp_c": 65.0,
+      "power_w": 120.93,
+      "sm_clock_mhz": 1410.0,
+      "mem_clock_mhz": 1215.0,
+      "gpu_util_pct": 100.0
+    }
+  },
+  "gpu_time_ledger": {
+    "model_load_s": 22.823,
+    "dataset_prep_s": 0.784,
+    "train_wall_no_save_s": 2098.488,
+    "save_wall_s": 0.0,
+    "eval_wall_s": 539.896,
+    "total_wall_s": 2664.25,
+    "total_gpu_hours": 0.7401
+  }
+}

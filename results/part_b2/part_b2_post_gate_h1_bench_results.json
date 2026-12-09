@@ -1,0 +1,1558 @@
+{
+  "stage": "Part B-2 (Stage 3a) \u2014 H1 Tail Trimming Correctness Gate & Alternating Benchmark",
+  "mode": "formal_a100",
+  "timestamp_utc": "2026-12-08T05:13:47+00:00",
+  "run_info": {
+    "time_utc": "2026-12-08T05:13:47+00:00",
+    "host": "b-19-5",
+    "argv": [
+      "scripts/part_b2_validate_and_bench.py",
+      "--bench-despite-gate-fail",
+      "--model",
+      "unsloth/Llama-3.2-1B-Instruct",
+      "--fixed-date",
+      "03 Dec 2026",
+      "--out-dir",
+      "results/part_b2"
+    ],
+    "git": {
+      "repo": {
+        "commit": "9a9fe73dbe79945e33c7bd9fbde0745c1cb4807e",
+        "dirty": true
+      },
+      "upstream": {
+        "commit": "ea0017c654ad917066ff32afc88276bea8ca5f7e",
+        "dirty": true
+      }
+    },
+    "python": "3.11.18",
+    "torch": "2.7.1+cu126",
+    "cuda": "12.6",
+    "transformers": "4.55.2",
+    "peft": "0.17.0",
+    "gpu": {
+      "name": "NVIDIA A100-SXM4-40GB",
+      "memory_gb": 42.4,
+      "count": 1,
+      "driver": "610.43.02"
+    }
+  },
+  "settings": {
+    "model": "unsloth/Llama-3.2-1B-Instruct",
+    "train_file": "/scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl",
+    "max_length": 512,
+    "batch_size": 4,
+    "grad_accum": 32,
+    "lr": 2e-05,
+    "seed": 82,
+    "predictors": 1,
+    "lbd": 1.0,
+    "gamma": 1.0,
+    "last_token": -2,
+    "align_to": 16,
+    "num_blocks": 4,
+    "updates_per_block": 2,
+    "warmup_updates": 1,
+    "out_dir": "results/part_b2",
+    "fixed_date": "03 Dec 2026",
+    "bench_despite_gate_fail": true,
+    "smoke_cpu": false,
+    "allow_non_a100": false
+  },
+  "gpu_time_ledger": {
+    "model_load_s": 27.738,
+    "dataset_prep_s": 35.664,
+    "gate1_structural_s": 0.723,
+    "gate2_numerical_s": 121.72,
+    "gate3_benchmark_s": 658.363,
+    "total_wall_s": 848.186,
+    "total_gpu_hours": 0.2356
+  },
+  "gate1_structural": {
+    "pass": true,
+    "batches": {
+      "short": {
+        "pass": true,
+        "s_trim_jepa": 96,
+        "s_trim_ntp": 80,
+        "ids_exact": true,
+        "labels_exact": true,
+        "mask_exact": true,
+        "idx_exact": true,
+        "tail_labels_all_ignored": true,
+        "tail_mask_all_inf": true,
+        "text_code_isolation": true,
+        "intra_segment_causality": true,
+        "predictor_visibility": true,
+        "rope_slice_exact": true,
+        "ntp_trim_exact": true
+      },
+      "long": {
+        "pass": true,
+        "s_trim_jepa": 112,
+        "s_trim_ntp": 96,
+        "ids_exact": true,
+        "labels_exact": true,
+        "mask_exact": true,
+        "idx_exact": true,
+        "tail_labels_all_ignored": true,
+        "tail_mask_all_inf": true,
+        "text_code_isolation": true,
+        "intra_segment_causality": true,
+        "predictor_visibility": true,
+        "rope_slice_exact": true,
+        "ntp_trim_exact": true
+      },
+      "mixed": {
+        "pass": true,
+        "s_trim_jepa": 112,
+        "s_trim_ntp": 96,
+        "ids_exact": true,
+        "labels_exact": true,
+        "mask_exact": true,
+        "idx_exact": true,
+        "tail_labels_all_ignored": true,
+        "tail_mask_all_inf": true,
+        "text_code_isolation": true,
+        "intra_segment_causality": true,
+        "predictor_visibility": true,
+        "rope_slice_exact": true,
+        "ntp_trim_exact": true
+      }
+    }
+  },
+  "gate2_numerical": {
+    "pass": false,
+    "by_dtype": {
+      "fp32": {
+        "pass": true,
+        "thresholds": {
+          "hidden_rel_l2_max": 0.0001,
+          "loss_abs_max": 1e-05,
+          "grad_rel_l2_max": 0.0001,
+          "grad_cosine_min": 0.999999
+        },
+        "jepa_packed_tail_trim_vs_b1": {
+          "short": {
+            "pass": true,
+            "s_trim": 96,
+            "ref_lm_loss": 5.435398,
+            "cand_lm_loss": 5.435399,
+            "lm_loss_abs_diff": 9.5367431640625e-07,
+            "ref_jepa_loss": 0.816804,
+            "cand_jepa_loss": 0.816803,
+            "jepa_loss_abs_diff": 1.0728836059570312e-06,
+            "active_hidden_rel_l2": 7.485952343086842e-06,
+            "jepa_embeddings_rel_l2": 7.007476408701179e-06,
+            "grad_rel_l2": 2.085781998705743e-05,
+            "grad_cosine": 1.0000000257231005,
+            "grad_max_abs": 0.0002720355987548828,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": true,
+            "s_trim": 112,
+            "ref_lm_loss": 5.06801,
+            "cand_lm_loss": 5.068012,
+            "lm_loss_abs_diff": 2.384185791015625e-06,
+            "ref_jepa_loss": 0.689522,
+            "cand_jepa_loss": 0.689522,
+            "jepa_loss_abs_diff": 2.384185791015625e-07,
+            "active_hidden_rel_l2": 7.534577688027058e-06,
+            "jepa_embeddings_rel_l2": 7.16567642188179e-06,
+            "grad_rel_l2": 2.2907634245348772e-05,
+            "grad_cosine": 0.9999999997933835,
+            "grad_max_abs": 0.0002696514129638672,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": true,
+            "s_trim": 112,
+            "ref_lm_loss": 5.169583,
+            "cand_lm_loss": 5.169587,
+            "lm_loss_abs_diff": 4.291534423828125e-06,
+            "ref_jepa_loss": 0.706641,
+            "cand_jepa_loss": 0.70664,
+            "jepa_loss_abs_diff": 4.76837158203125e-07,
+            "active_hidden_rel_l2": 7.847335862182517e-06,
+            "jepa_embeddings_rel_l2": 8.807755584637916e-06,
+            "grad_rel_l2": 2.3117773503198286e-05,
+            "grad_cosine": 1.0000000420347883,
+            "grad_max_abs": 0.00029468536376953125,
+            "has_nan_grad": false
+          }
+        },
+        "ntp_tail_trim_vs_ntp": {
+          "short": {
+            "pass": true,
+            "s_trim": 80,
+            "lm_loss_abs_diff": 1.430511474609375e-06,
+            "active_hidden_rel_l2": 6.965065100786499e-06,
+            "grad_rel_l2": 2.4262377355430028e-05,
+            "grad_cosine": 1.0000000065113217,
+            "grad_max_abs": 0.00038361549377441406,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": true,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 3.337860107421875e-06,
+            "active_hidden_rel_l2": 6.55906438805652e-06,
+            "grad_rel_l2": 1.8006986343342783e-05,
+            "grad_cosine": 1.0000000004789675,
+            "grad_max_abs": 0.00020563602447509766,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": true,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 1.9073486328125e-06,
+            "active_hidden_rel_l2": 6.745908305508832e-06,
+            "grad_rel_l2": 1.78727441238911e-05,
+            "grad_cosine": 0.9999999659954845,
+            "grad_max_abs": 0.00024360418319702148,
+            "has_nan_grad": false
+          }
+        }
+      },
+      "bf16": {
+        "pass": false,
+        "thresholds": {
+          "hidden_rel_l2_max": 0.02,
+          "loss_abs_max": 0.02,
+          "grad_rel_l2_max": 0.05,
+          "grad_cosine_min": 0.999
+        },
+        "jepa_packed_tail_trim_vs_b1": {
+          "short": {
+            "pass": false,
+            "s_trim": 96,
+            "ref_lm_loss": 5.422105,
+            "cand_lm_loss": 5.443685,
+            "lm_loss_abs_diff": 0.021580219268798828,
+            "ref_jepa_loss": 0.816406,
+            "cand_jepa_loss": 0.8125,
+            "jepa_loss_abs_diff": 0.00390625,
+            "active_hidden_rel_l2": 0.02819695352133067,
+            "jepa_embeddings_rel_l2": 0.027330638156650378,
+            "grad_rel_l2": 0.05676337153161647,
+            "grad_cosine": 0.9984515082989851,
+            "grad_max_abs": 0.7421875,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": false,
+            "s_trim": 112,
+            "ref_lm_loss": 5.055788,
+            "cand_lm_loss": 5.065726,
+            "lm_loss_abs_diff": 0.009938240051269531,
+            "ref_jepa_loss": 0.683594,
+            "cand_jepa_loss": 0.6875,
+            "jepa_loss_abs_diff": 0.00390625,
+            "active_hidden_rel_l2": 0.027857156018483636,
+            "jepa_embeddings_rel_l2": 0.027600162689525164,
+            "grad_rel_l2": 0.052940593492781164,
+            "grad_cosine": 0.9986272929025115,
+            "grad_max_abs": 0.625,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": false,
+            "s_trim": 112,
+            "ref_lm_loss": 5.157401,
+            "cand_lm_loss": 5.170853,
+            "lm_loss_abs_diff": 0.01345205307006836,
+            "ref_jepa_loss": 0.707031,
+            "cand_jepa_loss": 0.707031,
+            "jepa_loss_abs_diff": 0.0,
+            "active_hidden_rel_l2": 0.02874985104996558,
+            "jepa_embeddings_rel_l2": 0.024893774599871504,
+            "grad_rel_l2": 0.05410013345749956,
+            "grad_cosine": 0.9985611215606925,
+            "grad_max_abs": 0.71875,
+            "has_nan_grad": false
+          }
+        },
+        "ntp_tail_trim_vs_ntp": {
+          "short": {
+            "pass": false,
+            "s_trim": 80,
+            "lm_loss_abs_diff": 0.020226001739501953,
+            "active_hidden_rel_l2": 0.025984070983579695,
+            "grad_rel_l2": 0.05755056952230816,
+            "grad_cosine": 0.9984290763275545,
+            "grad_max_abs": 0.8125,
+            "has_nan_grad": false
+          },
+          "long": {
+            "pass": false,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 0.0061187744140625,
+            "active_hidden_rel_l2": 0.025287878726443457,
+            "grad_rel_l2": 0.048745006814116254,
+            "grad_cosine": 0.9988151614697974,
+            "grad_max_abs": 0.5,
+            "has_nan_grad": false
+          },
+          "mixed": {
+            "pass": false,
+            "s_trim": 96,
+            "lm_loss_abs_diff": 0.010977745056152344,
+            "active_hidden_rel_l2": 0.026117384822686444,
+            "grad_rel_l2": 0.04929901953346416,
+            "grad_cosine": 0.9987924309127741,
+            "grad_max_abs": 0.59375,
+            "has_nan_grad": false
+          }
+        }
+      }
+    }
+  },
+  "gate3_unprofiled_timing": {
+    "ntp": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        6.0263,
+        6.0251,
+        6.0428,
+        6.0322,
+        6.0332,
+        6.0324,
+        6.0275,
+        6.0371
+      ],
+      "mean_step_s": 6.0321,
+      "std_step_s": 0.0059,
+      "cv_pct": 0.1,
+      "mean_trimmed_seq_len": 512.0,
+      "min_trimmed_seq_len": 512,
+      "max_trimmed_seq_len": 512,
+      "extrapolated_252_updates_min": 25.33,
+      "ratio_vs_ntp_512": 1.0,
+      "ratio_vs_ntp_tail_trim": 1.7991,
+      "ratio_vs_ntp_h1_h2b": 1.6543,
+      "ratio_vs_b1_512": 0.478,
+      "speedup_vs_b1_512_x": 2.092,
+      "time_reduction_vs_b1_512_pct": 52.2,
+      "effective_tokens_per_s": 1524.8,
+      "actual_processed_tokens_per_s": 10864.6,
+      "effective_mfu_6n_pct": 3.63,
+      "sample_losses": {
+        "lm_loss": 1.5074,
+        "jepa_loss": 0.0
+      }
+    },
+    "ntp_tail_trim": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        3.3401,
+        3.3949,
+        3.4772,
+        3.4365,
+        3.3381,
+        3.3314,
+        3.2814,
+        3.2233
+      ],
+      "mean_step_s": 3.3529,
+      "std_step_s": 0.0819,
+      "cv_pct": 2.44,
+      "mean_trimmed_seq_len": 86.0,
+      "min_trimmed_seq_len": 80,
+      "max_trimmed_seq_len": 96,
+      "extrapolated_252_updates_min": 14.08,
+      "ratio_vs_ntp_512": 0.5558,
+      "ratio_vs_ntp_tail_trim": 1.0,
+      "ratio_vs_ntp_h1_h2b": 0.9195,
+      "ratio_vs_b1_512": 0.2657,
+      "speedup_vs_b1_512_x": 3.764,
+      "time_reduction_vs_b1_512_pct": 73.43,
+      "effective_tokens_per_s": 2743.3,
+      "actual_processed_tokens_per_s": 3283.1,
+      "effective_mfu_6n_pct": 6.53,
+      "sample_losses": {
+        "lm_loss": 1.50455,
+        "jepa_loss": 0.0
+      }
+    },
+    "ntp_h1_h2b": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        3.6347,
+        3.6028,
+        3.7075,
+        3.7466,
+        3.7388,
+        3.7882,
+        3.4768,
+        3.4756
+      ],
+      "mean_step_s": 3.6464,
+      "std_step_s": 0.1209,
+      "cv_pct": 3.32,
+      "mean_trimmed_seq_len": 86.0,
+      "min_trimmed_seq_len": 80,
+      "max_trimmed_seq_len": 96,
+      "extrapolated_252_updates_min": 15.31,
+      "ratio_vs_ntp_512": 0.6045,
+      "ratio_vs_ntp_tail_trim": 1.0875,
+      "ratio_vs_ntp_h1_h2b": 1.0,
+      "ratio_vs_b1_512": 0.289,
+      "speedup_vs_b1_512_x": 3.461,
+      "time_reduction_vs_b1_512_pct": 71.1,
+      "effective_tokens_per_s": 2522.5,
+      "actual_processed_tokens_per_s": 3018.9,
+      "effective_mfu_6n_pct": 6.01,
+      "sample_losses": {
+        "lm_loss": 1.50659,
+        "jepa_loss": 0.0
+      }
+    },
+    "jepa_packed": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        12.6043,
+        12.622,
+        12.5992,
+        12.625,
+        12.6217,
+        12.6295,
+        12.6269,
+        12.6264
+      ],
+      "mean_step_s": 12.6194,
+      "std_step_s": 0.0113,
+      "cv_pct": 0.09,
+      "mean_trimmed_seq_len": 512.0,
+      "min_trimmed_seq_len": 512,
+      "max_trimmed_seq_len": 512,
+      "extrapolated_252_updates_min": 53.0,
+      "ratio_vs_ntp_512": 2.092,
+      "ratio_vs_ntp_tail_trim": 3.7637,
+      "ratio_vs_ntp_h1_h2b": 3.4608,
+      "ratio_vs_b1_512": 1.0,
+      "speedup_vs_b1_512_x": 1.0,
+      "time_reduction_vs_b1_512_pct": 0.0,
+      "effective_tokens_per_s": 1650.5,
+      "actual_processed_tokens_per_s": 10386.6,
+      "effective_mfu_6n_pct": 3.93,
+      "sample_losses": {
+        "lm_loss": 1.54555,
+        "jepa_loss": 0.20312
+      }
+    },
+    "jepa_packed_vec_mask_512": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        11.3235,
+        11.1678,
+        11.1675,
+        11.1731,
+        11.1801,
+        11.1842,
+        11.1678,
+        11.1691
+      ],
+      "mean_step_s": 11.1916,
+      "std_step_s": 0.0536,
+      "cv_pct": 0.48,
+      "mean_trimmed_seq_len": 512.0,
+      "min_trimmed_seq_len": 512,
+      "max_trimmed_seq_len": 512,
+      "extrapolated_252_updates_min": 47.0,
+      "ratio_vs_ntp_512": 1.8554,
+      "ratio_vs_ntp_tail_trim": 3.3379,
+      "ratio_vs_ntp_h1_h2b": 3.0693,
+      "ratio_vs_b1_512": 0.8869,
+      "speedup_vs_b1_512_x": 1.128,
+      "time_reduction_vs_b1_512_pct": 11.31,
+      "effective_tokens_per_s": 1861.0,
+      "actual_processed_tokens_per_s": 11711.6,
+      "effective_mfu_6n_pct": 4.43,
+      "sample_losses": {
+        "lm_loss": 1.54555,
+        "jepa_loss": 0.20312
+      }
+    },
+    "jepa_packed_tail_trim": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        3.697,
+        3.5874,
+        3.7144,
+        3.6937,
+        3.5644,
+        3.5685,
+        3.5895,
+        3.5752
+      ],
+      "mean_step_s": 3.6238,
+      "std_step_s": 0.0654,
+      "cv_pct": 1.8,
+      "mean_trimmed_seq_len": 105.75,
+      "min_trimmed_seq_len": 96,
+      "max_trimmed_seq_len": 112,
+      "extrapolated_252_updates_min": 15.22,
+      "ratio_vs_ntp_512": 0.6008,
+      "ratio_vs_ntp_tail_trim": 1.0808,
+      "ratio_vs_ntp_h1_h2b": 0.9938,
+      "ratio_vs_b1_512": 0.2872,
+      "speedup_vs_b1_512_x": 3.482,
+      "time_reduction_vs_b1_512_pct": 71.28,
+      "effective_tokens_per_s": 5747.6,
+      "actual_processed_tokens_per_s": 7470.7,
+      "effective_mfu_6n_pct": 13.68,
+      "sample_losses": {
+        "lm_loss": 1.54204,
+        "jepa_loss": 0.20312
+      }
+    },
+    "jepa_packed_h2b_active_lm_head": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        8.1843,
+        8.2006,
+        8.204,
+        8.2094,
+        8.1975,
+        8.2102,
+        8.1845,
+        8.1904
+      ],
+      "mean_step_s": 8.1976,
+      "std_step_s": 0.0103,
+      "cv_pct": 0.13,
+      "mean_trimmed_seq_len": 512.0,
+      "min_trimmed_seq_len": 512,
+      "max_trimmed_seq_len": 512,
+      "extrapolated_252_updates_min": 34.43,
+      "ratio_vs_ntp_512": 1.359,
+      "ratio_vs_ntp_tail_trim": 2.4449,
+      "ratio_vs_ntp_h1_h2b": 2.2482,
+      "ratio_vs_b1_512": 0.6496,
+      "speedup_vs_b1_512_x": 1.539,
+      "time_reduction_vs_b1_512_pct": 35.04,
+      "effective_tokens_per_s": 2540.7,
+      "actual_processed_tokens_per_s": 15989.1,
+      "effective_mfu_6n_pct": 6.05,
+      "sample_losses": {
+        "lm_loss": 1.54526,
+        "jepa_loss": 0.20312
+      }
+    },
+    "jepa_packed_h1_h2b": {
+      "n_timed_updates": 8,
+      "all_step_s": [
+        3.5953,
+        3.6767,
+        3.6234,
+        3.6155,
+        3.5296,
+        3.584,
+        3.5003,
+        3.4681
+      ],
+      "mean_step_s": 3.5741,
+      "std_step_s": 0.0696,
+      "cv_pct": 1.95,
+      "mean_trimmed_seq_len": 105.75,
+      "min_trimmed_seq_len": 96,
+      "max_trimmed_seq_len": 112,
+      "extrapolated_252_updates_min": 15.01,
+      "ratio_vs_ntp_512": 0.5925,
+      "ratio_vs_ntp_tail_trim": 1.066,
+      "ratio_vs_ntp_h1_h2b": 0.9802,
+      "ratio_vs_b1_512": 0.2832,
+      "speedup_vs_b1_512_x": 3.531,
+      "time_reduction_vs_b1_512_pct": 71.68,
+      "effective_tokens_per_s": 5827.5,
+      "actual_processed_tokens_per_s": 7574.5,
+      "effective_mfu_6n_pct": 13.87,
+      "sample_losses": {
+        "lm_loss": 1.54484,
+        "jepa_loss": 0.20312
+      }
+    }
+  },
+  "gate3_memory_footprint_gib": {
+    "ntp": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9245,
+      "peak_allocated_gib": 12.8089,
+      "peak_reserved_gib": 15.459,
+      "peak_activation_overhead_gib": 5.8844
+    },
+    "ntp_tail_trim": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9245,
+      "peak_allocated_gib": 11.5326,
+      "peak_reserved_gib": 12.5293,
+      "peak_activation_overhead_gib": 4.6082
+    },
+    "ntp_h1_h2b": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9245,
+      "peak_allocated_gib": 11.536,
+      "peak_reserved_gib": 12.5293,
+      "peak_activation_overhead_gib": 4.6116
+    },
+    "jepa_packed": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9234,
+      "peak_allocated_gib": 16.408,
+      "peak_reserved_gib": 17.9082,
+      "peak_activation_overhead_gib": 9.4846
+    },
+    "jepa_packed_vec_mask_512": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9234,
+      "peak_allocated_gib": 16.408,
+      "peak_reserved_gib": 17.9102,
+      "peak_activation_overhead_gib": 9.4846
+    },
+    "jepa_packed_tail_trim": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9303,
+      "peak_allocated_gib": 11.5409,
+      "peak_reserved_gib": 13.0234,
+      "peak_activation_overhead_gib": 4.6106
+    },
+    "jepa_packed_h2b_active_lm_head": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9245,
+      "peak_allocated_gib": 11.5302,
+      "peak_reserved_gib": 12.5234,
+      "peak_activation_overhead_gib": 4.6057
+    },
+    "jepa_packed_h1_h2b": {
+      "model_weights_gib": 4.6216,
+      "weights_plus_adamw_gib": 6.9264,
+      "peak_allocated_gib": 11.537,
+      "peak_reserved_gib": 12.627,
+      "peak_activation_overhead_gib": 4.6106
+    }
+  },
+  "gate3_alternating_block_log": [
+    {
+      "block": 0,
+      "config": "ntp",
+      "update_in_block": 0,
+      "step_s": 6.0263,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 50.0,
+        "power_w": 248.68,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 97.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "ntp",
+      "update_in_block": 1,
+      "step_s": 6.0251,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 52.0,
+        "power_w": 298.94,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "ntp_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.3401,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 47.0,
+        "power_w": 153.12,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 45.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "ntp_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.3949,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 47.0,
+        "power_w": 109.32,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 41.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.6347,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 46.0,
+        "power_w": 227.54,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 41.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.6028,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 45.0,
+        "power_w": 220.49,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 43.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed",
+      "update_in_block": 0,
+      "step_s": 12.6043,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 54.0,
+        "power_w": 154.44,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 79.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed",
+      "update_in_block": 1,
+      "step_s": 12.622,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 56.0,
+        "power_w": 319.15,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 0,
+      "step_s": 11.3235,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 264.58,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 1,
+      "step_s": 11.1678,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 155.91,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.697,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 288.92,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 62.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.5874,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 110.68,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 69.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 0,
+      "step_s": 8.1843,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 193.77,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 98.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 1,
+      "step_s": 8.2006,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 59.0,
+        "power_w": 329.07,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.5953,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 162.96,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 66.0
+      }
+    },
+    {
+      "block": 0,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.6767,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 111.4,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 59.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "ntp_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.4772,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 51.0,
+        "power_w": 227.03,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 45.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "ntp_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.4365,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 50.0,
+        "power_w": 156.52,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 44.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.7075,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 49.0,
+        "power_w": 148.87,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 42.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.7466,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 49.0,
+        "power_w": 234.91,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 41.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed",
+      "update_in_block": 0,
+      "step_s": 12.5992,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 56.0,
+        "power_w": 251.63,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed",
+      "update_in_block": 1,
+      "step_s": 12.625,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 56.0,
+        "power_w": 224.92,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 0,
+      "step_s": 11.1675,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 59.0,
+        "power_w": 254.85,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 97.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 1,
+      "step_s": 11.1731,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 130.68,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.7144,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 260.43,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 68.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.6937,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 270.42,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 68.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 0,
+      "step_s": 8.204,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 255.79,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 98.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 1,
+      "step_s": 8.2094,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 60.0,
+        "power_w": 254.04,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 98.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.6234,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 245.2,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 65.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.6155,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 236.41,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 66.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "ntp",
+      "update_in_block": 0,
+      "step_s": 6.0428,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 256.65,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 94.0
+      }
+    },
+    {
+      "block": 1,
+      "config": "ntp",
+      "update_in_block": 1,
+      "step_s": 6.0322,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 304.47,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 97.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.7388,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 52.0,
+        "power_w": 160.78,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 40.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.7882,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 50.0,
+        "power_w": 147.12,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 41.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed",
+      "update_in_block": 0,
+      "step_s": 12.6217,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 57.0,
+        "power_w": 246.05,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 79.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed",
+      "update_in_block": 1,
+      "step_s": 12.6295,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 57.0,
+        "power_w": 219.62,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 77.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 0,
+      "step_s": 11.1801,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 298.63,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 1,
+      "step_s": 11.1842,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 59.0,
+        "power_w": 251.97,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.5644,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 56.0,
+        "power_w": 238.74,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 70.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.5685,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 244.58,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 77.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 0,
+      "step_s": 8.1975,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 251.63,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 1,
+      "step_s": 8.2102,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 60.0,
+        "power_w": 248.13,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 98.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.5296,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 131.83,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 62.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.584,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 54.0,
+        "power_w": 118.33,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 66.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "ntp",
+      "update_in_block": 0,
+      "step_s": 6.0332,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 255.79,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 97.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "ntp",
+      "update_in_block": 1,
+      "step_s": 6.0324,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 246.93,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 96.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "ntp_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.3381,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 52.0,
+        "power_w": 151.82,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 45.0
+      }
+    },
+    {
+      "block": 2,
+      "config": "ntp_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.3314,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 52.0,
+        "power_w": 219.12,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 52.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed",
+      "update_in_block": 0,
+      "step_s": 12.6269,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 55.0,
+        "power_w": 251.98,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 79.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed",
+      "update_in_block": 1,
+      "step_s": 12.6264,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 56.0,
+        "power_w": 194.65,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 0,
+      "step_s": 11.1678,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 255.18,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_vec_mask_512",
+      "update_in_block": 1,
+      "step_s": 11.1691,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 300.65,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 100.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.5895,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 54.0,
+        "power_w": 139.33,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 70.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.5752,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 53.0,
+        "power_w": 102.76,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 72.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 0,
+      "step_s": 8.1845,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 57.0,
+        "power_w": 132.1,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 99.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_h2b_active_lm_head",
+      "update_in_block": 1,
+      "step_s": 8.1904,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 58.0,
+        "power_w": 321.17,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 98.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.5003,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 54.0,
+        "power_w": 252.57,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 61.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "jepa_packed_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.4681,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 53.0,
+        "power_w": 260.75,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 66.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "ntp",
+      "update_in_block": 0,
+      "step_s": 6.0275,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 57.0,
+        "power_w": 297.12,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 97.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "ntp",
+      "update_in_block": 1,
+      "step_s": 6.0371,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 57.0,
+        "power_w": 167.16,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 96.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "ntp_tail_trim",
+      "update_in_block": 0,
+      "step_s": 3.2814,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 51.0,
+        "power_w": 215.89,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 46.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "ntp_tail_trim",
+      "update_in_block": 1,
+      "step_s": 3.2233,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 50.0,
+        "power_w": 166.46,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 48.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 0,
+      "step_s": 3.4768,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 48.0,
+        "power_w": 161.21,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 44.0
+      }
+    },
+    {
+      "block": 3,
+      "config": "ntp_h1_h2b",
+      "update_in_block": 1,
+      "step_s": 3.4756,
+      "telemetry": {
+        "gpu_name": "NVIDIA A100-SXM4-40GB",
+        "temp_c": 47.0,
+        "power_w": 103.04,
+        "sm_clock_mhz": 1410.0,
+        "mem_clock_mhz": 1215.0,
+        "gpu_util_pct": 44.0
+      }
+    }
+  ],
+  "promotion_decision": {
+    "correctness_passed": false,
+    "bench_despite_gate_fail": true,
+    "time_reduction_vs_b1_pct": 71.28,
+    "speedup_vs_b1_x": 3.482,
+    "fair_cost_ratio_jepa_trim_vs_ntp_trim": 1.0808,
+    "baseline_cost_ratio_b1_vs_ntp_512": 2.092,
+    "ntp_tail_trim_time_reduction_pct": 44.42,
+    "h1_h2b_post_gate_summary": {
+      "jepa_h1_h2b_mean_step_s": 3.5741,
+      "ntp_h1_h2b_mean_step_s": 3.6464,
+      "time_reduction_vs_b1_pct": 71.68,
+      "speedup_vs_b1_x": 3.531,
+      "speedup_vs_h2b_x": 2.294,
+      "fair_cost_ratio_jepa_h1_h2b_vs_ntp_h1_h2b": 0.9802,
+      "memory_saved_vs_b1_gib": 4.871
+    },
+    "compile_cost_s": 0.0,
+    "margin_in_combined_std": 135.6,
+    "memory_no_regression": true,
+    "memory_saved_vs_b1_gib": 4.867,
+    "promotion_threshold_pct": 10.0,
+    "promoted_to_full_train": false,
+    "strict_protocol_note": "Failed pre-registered BF16 single-step tolerance; NOT promoted under main protocol (H2b remains strict protocol winner). Speed/memory measured under --bench-despite-gate-fail for Post-Gate BF16 shape-drift sensitivity study."
+  }
+}

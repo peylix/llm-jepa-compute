@@ -1,0 +1,17 @@
+{
+  "status": "EVAL_COMPLETE",
+  "phase": "part_b2_full",
+  "mode": "jepa_packed",
+  "seed": 82,
+  "examples": 2000,
+  "correct": 1101,
+  "exact_match": 0.5505,
+  "exact_match_pct": 55.05,
+  "max_new_tokens": 128,
+  "max_prompt_length": 512,
+  "evaluation_batch": 1,
+  "greedy": true,
+  "eval_wall_s": 559.807,
+  "test_sha256": "acfce67c9284bb97dc0b89ad9412b00f6464faf2dfbd2581dd4930140716e45d",
+  "predictions_jsonl_sha256": "1212b6e0088097b135e378fb180df5e20a01db7bd0ea92ee6919d645da3a30df"
+}

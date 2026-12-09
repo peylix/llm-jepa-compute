@@ -1,0 +1,75 @@
+=== Live Short Demo Benchmark Job 68710 on b-19-15 at 2026-12-09T06:39:08Z ===
+Wed Dec  9 06:39:08 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:00:04.0 Off |                    0 |
+| N/A   33C    P0             46W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+torch: 2.7.1+cu126 gpu: NVIDIA A100-SXM4-40GB transformers: 4.55.2
+=== LLM-JEPA Live Short-Run Demo | model=unsloth/Llama-3.2-1B-Instruct | micro_batch=4 x grad_accum=32 | warmup=1, timed=3 ===
+[info] Pinned chat_template Today Date to: '03 Dec 2026'
+The new embeddings will be initialized from a multivariate normal distribution that has old embeddings' mean and covariance. As described in this article: https://nlp.stanford.edu/~johnhew/vocab-expansion.html. To disable this, use `mean_resizing=False`
+Loaded 8000 examples from /scratch/sl12693/llm-jepa-compute/upstream/datasets/synth_train.jsonl
+
+--- Running [ntp] on identical initial weights & SYNTH batches ---
+  [warmup 1/1] 7.034s
+  [update 1/3] 6.008s | eff_tok/s=1,537.9 | mean_S=512.0 | peak_alloc=12.81 GiB | lm=2.7839 jepa=0.0000
+  [update 2/3] 6.006s | eff_tok/s=1,538.4 | mean_S=512.0 | peak_alloc=12.81 GiB | lm=1.6637 jepa=0.0000
+  [update 3/3] 6.008s | eff_tok/s=1,537.9 | mean_S=512.0 | peak_alloc=12.81 GiB | lm=1.1980 jepa=0.0000
+
+--- Running [ntp_active_lm_head] on identical initial weights & SYNTH batches ---
+  [warmup 1/1] 4.979s
+  [update 1/3] 4.727s | eff_tok/s=1,954.8 | mean_S=512.0 | peak_alloc=11.53 GiB | lm=2.7791 jepa=0.0000
+  [update 2/3] 4.729s | eff_tok/s=1,954.1 | mean_S=512.0 | peak_alloc=11.53 GiB | lm=1.6686 jepa=0.0000
+  [update 3/3] 4.726s | eff_tok/s=1,955.1 | mean_S=512.0 | peak_alloc=11.53 GiB | lm=1.1988 jepa=0.0000
+
+--- Running [jepa_packed] on identical initial weights & SYNTH batches ---
+  [warmup 1/1] 12.553s
+  [update 1/3] 12.551s | eff_tok/s=1,666.2 | mean_S=512.0 | peak_alloc=16.41 GiB | lm=2.8221 jepa=0.4496
+  [update 2/3] 12.539s | eff_tok/s=1,667.8 | mean_S=512.0 | peak_alloc=16.41 GiB | lm=1.6884 jepa=0.2131
+  [update 3/3] 12.534s | eff_tok/s=1,668.5 | mean_S=512.0 | peak_alloc=16.41 GiB | lm=1.2286 jepa=0.1115
+
+--- Running [jepa_packed_h2b_active_lm_head] on identical initial weights & SYNTH batches ---
+  [warmup 1/1] 8.227s
+  [update 1/3] 8.152s | eff_tok/s=2,565.4 | mean_S=512.0 | peak_alloc=11.53 GiB | lm=2.8202 jepa=0.4491
+  [update 2/3] 8.157s | eff_tok/s=2,563.8 | mean_S=512.0 | peak_alloc=11.53 GiB | lm=1.6895 jepa=0.2124
+  [update 3/3] 8.156s | eff_tok/s=2,564.0 | mean_S=512.0 | peak_alloc=11.53 GiB | lm=1.2244 jepa=0.1110
+
+--- Running [ntp_h1_h2b] on identical initial weights & SYNTH batches ---
+  [warmup 1/1] 3.406s
+  [update 1/3] 3.332s | eff_tok/s=2,773.5 | mean_S=84.5 | peak_alloc=11.55 GiB | lm=2.7778 jepa=0.0000
+  [update 2/3] 3.376s | eff_tok/s=2,737.4 | mean_S=87.5 | peak_alloc=11.55 GiB | lm=1.6611 jepa=0.0000
+  [update 3/3] 3.462s | eff_tok/s=2,669.4 | mean_S=85.5 | peak_alloc=11.55 GiB | lm=1.1936 jepa=0.0000
+
+--- Running [jepa_packed_h1_h2b] on identical initial weights & SYNTH batches ---
+  [warmup 1/1] 3.252s
+  [update 1/3] 3.252s | eff_tok/s=6,429.9 | mean_S=105.0 | peak_alloc=11.54 GiB | lm=2.8264 jepa=0.4500
+  [update 2/3] 3.264s | eff_tok/s=6,406.5 | mean_S=106.5 | peak_alloc=11.54 GiB | lm=1.6905 jepa=0.2128
+  [update 3/3] 3.252s | eff_tok/s=6,431.1 | mean_S=105.0 | peak_alloc=11.54 GiB | lm=1.2252 jepa=0.1112
+
+================ DEMO SUMMARY TABLE ================
+Configuration                    |   Step (s) |     vs B1 | Fair Ratio |  Eff tok/s | Peak GiB | Mean S
+------------------------------------------------------------------------------------------------------
+ntp                              |      6.008 |   -52.10% |     1.000x |     1538.1 |    12.81 |  512.0
+ntp_active_lm_head               |      4.727 |   -62.31% |     1.000x |     1954.7 |    11.53 |  512.0
+jepa_packed                      |     12.541 |    +0.00% |     2.088x |     1667.5 |    16.41 |  512.0
+jepa_packed_h2b_active_lm_head   |      8.155 |   -34.97% |     1.725x |     2564.4 |    11.53 |  512.0
+ntp_h1_h2b                       |      3.390 |   -72.97% |     1.000x |     2726.1 |    11.55 |   85.8
+jepa_packed_h1_h2b               |      3.256 |   -74.04% |     0.961x |     6422.5 |    11.54 |  105.5
+
+[Done] Wrote results/demo/demo_short_bench_results.json
+=== Completed at 2026-12-09T06:43:15Z ===
