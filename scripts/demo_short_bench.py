@@ -122,13 +122,17 @@ def run_demo_micro_step(
         return float(lm_loss.detach().cpu()), 0.0, args.max_length
 
     if cfg_name == "ntp_h1_h2b":
-        lm_loss, _, s_trim = forward_ntp_h1_h2b(model, batch_gpu, align_to=args.align_to)
+        lm_loss, _, s_trim = forward_ntp_h1_h2b(
+            model, batch_gpu, align_to=args.align_to
+        )
         (lm_loss / args.grad_accum).backward()
         return float(lm_loss.detach().cpu()), 0.0, int(s_trim)
 
     if cfg_name == "jepa_packed":
         bsz = batch_gpu["input_ids"].shape[0]
-        llm_in, idx_u, idx_a = build_official_b1_inputs(batch_gpu, args.last_token, model_dtype)
+        llm_in, idx_u, idx_a = build_official_b1_inputs(
+            batch_gpu, args.last_token, model_dtype
+        )
         out = model(**llm_in, output_hidden_states=True)
         lm_loss = out.loss
         aux_h = out.hidden_states[-1][bsz : bsz * 2]
@@ -137,7 +141,11 @@ def run_demo_micro_step(
         jepa_loss = 1.0 - torch.mean(F.cosine_similarity(u_emb, a_emb, dim=-1))
         total_loss = (args.gamma * lm_loss + args.lbd * jepa_loss) / args.grad_accum
         total_loss.backward()
-        return float(lm_loss.detach().cpu()), float(jepa_loss.detach().cpu()), args.max_length
+        return (
+            float(lm_loss.detach().cpu()),
+            float(jepa_loss.detach().cpu()),
+            args.max_length,
+        )
 
     if cfg_name in ("jepa_packed_h2b_active_lm_head", "jepa_packed_h1_h2b"):
         res = forward_jepa_packed_h2(
@@ -184,7 +192,9 @@ def run_one_update(
     for k in range(args.grad_accum):
         mb_cpu = micro_batches[(start_idx + k) % n_mb]
         bgpu = clone_batch_to_device(mb_cpu, device, clone_layout)
-        lm_v, jepa_v, s_used = run_demo_micro_step(model, bgpu, cfg_name, args, model_dtype)
+        lm_v, jepa_v, s_used = run_demo_micro_step(
+            model, bgpu, cfg_name, args, model_dtype
+        )
         lm_sum += lm_v
         jepa_sum += jepa_v
         s_lens.append(s_used)
@@ -230,9 +240,7 @@ def main() -> None:
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
 
-    configs = [
-        c for c in DEFAULT_CONFIGS if not (args.skip_h1 and "h1" in c)
-    ]
+    configs = [c for c in DEFAULT_CONFIGS if not (args.skip_h1 and "h1" in c)]
 
     print(
         f"=== LLM-JEPA Live Short-Run Demo | model={args.model} | "
@@ -243,20 +251,34 @@ def main() -> None:
 
     args.updates_per_block = args.timed_updates
     finetune_mod = import_upstream("finetune")
-    model, tokenizer = build_model_and_tokenizer(args, finetune_mod, device, model_dtype)
-    init_state_cpu = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-    micro_batches, dataset_stats = prepare_synth_dataset_and_stats(args, finetune_mod, tokenizer)
+    model, tokenizer = build_model_and_tokenizer(
+        args, finetune_mod, device, model_dtype
+    )
+    init_state_cpu = {
+        k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+    }
+    micro_batches, dataset_stats = prepare_synth_dataset_and_stats(
+        args, finetune_mod, tokenizer
+    )
 
-    eff_tokens_ntp = dataset_stats["main_ntp_view"]["mean"] * args.batch_size * args.grad_accum
+    eff_tokens_ntp = (
+        dataset_stats["main_ntp_view"]["mean"] * args.batch_size * args.grad_accum
+    )
     eff_tokens_jepa = (
-        (dataset_stats["main_ntp_view"]["mean"] + dataset_stats["packed_aux_active_mask_span"]["mean"])
+        (
+            dataset_stats["main_ntp_view"]["mean"]
+            + dataset_stats["packed_aux_active_mask_span"]["mean"]
+        )
         * args.batch_size
         * args.grad_accum
     )
 
     summary_by_cfg: dict[str, dict[str, Any]] = {}
     for cfg in configs:
-        print(f"\n--- Running [{cfg}] on identical initial weights & SYNTH batches ---", flush=True)
+        print(
+            f"\n--- Running [{cfg}] on identical initial weights & SYNTH batches ---",
+            flush=True,
+        )
         model.load_state_dict(init_state_cpu)
         model.to(device=device, dtype=model_dtype)
         model.train()
@@ -267,9 +289,19 @@ def main() -> None:
 
         for w in range(args.warmup_updates):
             w_rec = run_one_update(
-                model, optimizer, micro_batches, w * args.grad_accum, cfg, args, device, model_dtype
+                model,
+                optimizer,
+                micro_batches,
+                w * args.grad_accum,
+                cfg,
+                args,
+                device,
+                model_dtype,
             )
-            print(f"  [warmup {w + 1}/{args.warmup_updates}] {w_rec['wall_s']:.3f}s", flush=True)
+            print(
+                f"  [warmup {w + 1}/{args.warmup_updates}] {w_rec['wall_s']:.3f}s",
+                flush=True,
+            )
 
         if device.type == "cuda":
             torch.cuda.reset_peak_memory_stats(device)
@@ -281,7 +313,14 @@ def main() -> None:
         for u in range(args.timed_updates):
             start_mb = (args.warmup_updates + u) * args.grad_accum
             rec = run_one_update(
-                model, optimizer, micro_batches, start_mb, cfg, args, device, model_dtype
+                model,
+                optimizer,
+                micro_batches,
+                start_mb,
+                cfg,
+                args,
+                device,
+                model_dtype,
             )
             times.append(rec["wall_s"])
             s_trims.append(rec["mean_s_trim"])

@@ -99,9 +99,20 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--last-token", type=int, default=-2)
     p.add_argument("--align-to", type=int, default=16)
     p.add_argument("--max-new-tokens", type=int, default=128)
-    p.add_argument("--max-eval-examples", type=int, default=0, help="0 = evaluate all test examples.")
-    p.add_argument("--save-checkpoint", action="store_true", help="Save final model weights after training.")
-    p.add_argument("--skip-eval", action="store_true", help="Skip test-set generation evaluation.")
+    p.add_argument(
+        "--max-eval-examples",
+        type=int,
+        default=0,
+        help="0 = evaluate all test examples.",
+    )
+    p.add_argument(
+        "--save-checkpoint",
+        action="store_true",
+        help="Save final model weights after training.",
+    )
+    p.add_argument(
+        "--skip-eval", action="store_true", help="Skip test-set generation evaluation."
+    )
     p.add_argument("--out-dir", required=True)
     p.add_argument(
         "--fixed-date",
@@ -155,7 +166,9 @@ def make_tail_trimmed_trainers(finetune_mod: Any):
         def build_with_additive_mask(self, inputs):
             llm_inputs, skip_jepa = super().build_with_additive_mask(inputs)
             model_dtype = next(self.model.parameters()).dtype
-            llm_inputs["attention_mask"] = llm_inputs["attention_mask"].to(dtype=model_dtype)
+            llm_inputs["attention_mask"] = llm_inputs["attention_mask"].to(
+                dtype=model_dtype
+            )
             self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
             return llm_inputs, skip_jepa
 
@@ -253,7 +266,9 @@ def make_tail_trimmed_trainers(finetune_mod: Any):
             return (total_loss, res) if return_outputs else total_loss
 
     class ActiveLMHeadNTPTrainer(Trainer):
-        def __init__(self, *args, trim_tail: bool = False, align_to: int = 16, **kwargs):
+        def __init__(
+            self, *args, trim_tail: bool = False, align_to: int = 16, **kwargs
+        ):
             self.trim_tail = trim_tail
             self.align_to = align_to
             self.s_trim_history: list[int] = []
@@ -275,7 +290,9 @@ def make_tail_trimmed_trainers(finetune_mod: Any):
                     model, inputs, num_items_in_batch=num_items_in_batch
                 )
                 self.s_trim_history.append(int(inputs["input_ids"].shape[-1]))
-            return (lm_loss, {"last_hidden_state": last_h}) if return_outputs else lm_loss
+            return (
+                (lm_loss, {"last_hidden_state": last_h}) if return_outputs else lm_loss
+            )
 
     return (
         UnoptimizedPackedJEPATrainer,
@@ -421,7 +438,10 @@ def main() -> None:
         args.max_eval_examples = 4
         # Make a tiny 16-example train file for fast smoke test
         smoke_train = out_dir / "_smoke_train.jsonl"
-        with open(args.train_file, "r", encoding="utf-8") as fin, smoke_train.open("w", encoding="utf-8") as fout:
+        with (
+            open(args.train_file, "r", encoding="utf-8") as fin,
+            smoke_train.open("w", encoding="utf-8") as fout,
+        ):
             for i, line in enumerate(fin):
                 if i >= 16:
                     break
@@ -449,7 +469,9 @@ def main() -> None:
 
     # 1. Load model & tokenizer (enforces right-padding & eos pad_token)
     t_load0 = time.perf_counter()
-    model, tokenizer = build_model_and_tokenizer(args, finetune_mod, device, model_dtype)
+    model, tokenizer = build_model_and_tokenizer(
+        args, finetune_mod, device, model_dtype
+    )
     sync_device(device)
     model_load_s = time.perf_counter() - t_load0
 
@@ -476,7 +498,10 @@ def main() -> None:
         unmask_assistant_special_tokens=False,
     )
     dataset_prep_s = time.perf_counter() - t_data0
-    print(f"Prepared train_dataset: {len(train_dataset)} examples in {dataset_prep_s:.2f}s", flush=True)
+    print(
+        f"Prepared train_dataset: {len(train_dataset)} examples in {dataset_prep_s:.2f}s",
+        flush=True,
+    )
 
     data_collator: Any = DataCollatorForLanguageModeling(
         tokenizer=tokenizer,
@@ -711,9 +736,13 @@ def main() -> None:
             "dataset_prep_s": round(dataset_prep_s, 3),
             "train_wall_no_save_s": round(train_wall_no_save_s, 3),
             "save_wall_s": round(save_wall_s, 3),
-            "eval_wall_s": round(eval_metrics["eval_wall_s"], 3) if eval_metrics else 0.0,
+            "eval_wall_s": round(eval_metrics["eval_wall_s"], 3)
+            if eval_metrics
+            else 0.0,
             "total_wall_s": round(total_wall_s, 3),
-            "total_gpu_hours": round(total_wall_s / 3600.0, 4) if device.type == "cuda" else 0.0,
+            "total_gpu_hours": round(total_wall_s / 3600.0, 4)
+            if device.type == "cuda"
+            else 0.0,
         },
     }
 

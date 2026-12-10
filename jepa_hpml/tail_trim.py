@@ -122,7 +122,9 @@ def build_packed_tail_trimmed_inputs(
         aux_a_allow = (q >= lu_col) & (q < la_end) & (k >= lu_col) & (k <= q)
 
         allow = torch.cat([main_allow, aux_u_allow | aux_a_allow], dim=0).unsqueeze(1)
-        mask = torch.zeros((bsz * 2, 1, s_trim, s_trim), dtype=mask_dtype, device=device)
+        mask = torch.zeros(
+            (bsz * 2, 1, s_trim, s_trim), dtype=mask_dtype, device=device
+        )
         mask.masked_fill_(~allow, -torch.inf)
     else:
         mask = torch.full(
@@ -136,7 +138,12 @@ def build_packed_tail_trimmed_inputs(
                 (i + bsz, lu_list[i], la_list[i]),
             ):
                 tri = torch.zeros((seg_len, seg_len), dtype=mask_dtype, device=device)
-                tri[torch.triu(torch.ones((seg_len, seg_len), dtype=torch.bool, device=device), diagonal=1)] = -torch.inf
+                tri[
+                    torch.triu(
+                        torch.ones((seg_len, seg_len), dtype=torch.bool, device=device),
+                        diagonal=1,
+                    )
+                ] = -torch.inf
                 mask[row, 0, start : start + seg_len, start : start + seg_len] = tri
 
     index_user = last_tok_user

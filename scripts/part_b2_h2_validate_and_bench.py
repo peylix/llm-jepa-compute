@@ -131,14 +131,21 @@ def _eval_h2_forward_backward(
         chunks.append(last_h[bsz + i, : active_aux_lens[i]].detach().float().cpu())
     active_h = torch.cat(chunks, dim=0)
     emb_pair = torch.cat(
-        [res["user_embedding"].detach().float().cpu(), res["assistant_embedding"].detach().float().cpu()],
+        [
+            res["user_embedding"].detach().float().cpu(),
+            res["assistant_embedding"].detach().float().cpu(),
+        ],
         dim=0,
     )
     grads = [
-        p.grad.detach().float().cpu() if p.grad is not None else torch.zeros_like(p, device="cpu", dtype=torch.float32)
+        p.grad.detach().float().cpu()
+        if p.grad is not None
+        else torch.zeros_like(p, device="cpu", dtype=torch.float32)
         for p in model.parameters()
     ]
-    has_nan = any(torch.isnan(g).any().item() or torch.isinf(g).any().item() for g in grads)
+    has_nan = any(
+        torch.isnan(g).any().item() or torch.isinf(g).any().item() for g in grads
+    )
     return {
         "lm_loss": float(res["lm_loss"].detach().float().cpu()),
         "jepa_loss": float(res["jepa_loss"].detach().float().cpu()),
@@ -159,14 +166,21 @@ def _eval_ntp_active_forward_backward(
     loss, last_h = forward_ntp_active_lm_head(model, ntp_inputs)
     loss.backward()
     active_h = torch.cat(
-        [last_h[i, : ln].detach().float().cpu() for i, ln in enumerate(active_main_lens)],
+        [
+            last_h[i, :ln].detach().float().cpu()
+            for i, ln in enumerate(active_main_lens)
+        ],
         dim=0,
     )
     grads = [
-        p.grad.detach().float().cpu() if p.grad is not None else torch.zeros_like(p, device="cpu", dtype=torch.float32)
+        p.grad.detach().float().cpu()
+        if p.grad is not None
+        else torch.zeros_like(p, device="cpu", dtype=torch.float32)
         for p in model.parameters()
     ]
-    has_nan = any(torch.isnan(g).any().item() or torch.isinf(g).any().item() for g in grads)
+    has_nan = any(
+        torch.isnan(g).any().item() or torch.isinf(g).any().item() for g in grads
+    )
     return {
         "lm_loss": float(loss.detach().float().cpu()),
         "active_h": active_h,
@@ -187,7 +201,11 @@ def run_gate1_structural(
         bgpu = clone_batch_to_device(cpu_mb, device, "jepa_packed")
         bsz = bgpu["input_ids"].shape[0]
 
-        for key in ("attention_mask", "attention_mask_user", "attention_mask_assistant"):
+        for key in (
+            "attention_mask",
+            "attention_mask_user",
+            "attention_mask_assistant",
+        ):
             id_key = key.replace("attention_mask", "input_ids")
             up_idx = upstream_last_token_index(bgpu[id_key], bgpu[key], args.last_token)
             vec_idx = compute_unpad_lengths(bgpu[key]) + args.last_token
@@ -210,8 +228,14 @@ def run_gate1_structural(
         aux_labels_all_ignored = bool((b1_in["labels"][bsz:] == -100).all().item())
 
         # Explicit Text/Code isolation, intra-segment causality, and predictor visibility
-        lu = (compute_unpad_lengths(bgpu["attention_mask_user"]) + args.last_token + 1).tolist()
-        la = (compute_unpad_lengths(bgpu["attention_mask_assistant"]) + args.last_token + 1).tolist()
+        lu = (
+            compute_unpad_lengths(bgpu["attention_mask_user"]) + args.last_token + 1
+        ).tolist()
+        la = (
+            compute_unpad_lengths(bgpu["attention_mask_assistant"])
+            + args.last_token
+            + 1
+        ).tolist()
         m = vec_in["attention_mask"]
         isolation_ok = True
         causality_ok = True
@@ -227,15 +251,27 @@ def run_gate1_structural(
             a_tri = aux_m[u_len : u_len + a_len, u_len : u_len + a_len]
             u_upper = torch.triu(torch.ones_like(u_tri, dtype=torch.bool), diagonal=1)
             a_upper = torch.triu(torch.ones_like(a_tri, dtype=torch.bool), diagonal=1)
-            if not (u_tri[~u_upper] == 0).all().item() or not torch.isneginf(u_tri[u_upper]).all().item():
+            if (
+                not (u_tri[~u_upper] == 0).all().item()
+                or not torch.isneginf(u_tri[u_upper]).all().item()
+            ):
                 causality_ok = False
-            if not (a_tri[~a_upper] == 0).all().item() or not torch.isneginf(a_tri[a_upper]).all().item():
+            if (
+                not (a_tri[~a_upper] == 0).all().item()
+                or not torch.isneginf(a_tri[a_upper]).all().item()
+            ):
                 causality_ok = False
             pu = int(vec_iu[i].item())
             pa = int(vec_ia[i].item())
-            if not (aux_m[pu, : pu + 1] == 0).all().item() or not torch.isneginf(aux_m[pu, pu + 1 :]).all().item():
+            if (
+                not (aux_m[pu, : pu + 1] == 0).all().item()
+                or not torch.isneginf(aux_m[pu, pu + 1 :]).all().item()
+            ):
                 predictor_ok = False
-            if not torch.isneginf(aux_m[pa, :u_len]).all().item() or not (aux_m[pa, u_len : pa + 1] == 0).all().item():
+            if (
+                not torch.isneginf(aux_m[pa, :u_len]).all().item()
+                or not (aux_m[pa, u_len : pa + 1] == 0).all().item()
+            ):
                 predictor_ok = False
 
         # Count active supervised tokens vs total tokens in main/full
@@ -243,16 +279,18 @@ def run_gate1_structural(
         n_active_lm = int((shift_labels != -100).sum().item())
         n_total_b1 = int(b1_in["labels"].numel())
 
-        ok = all([
-            ids_exact,
-            labels_exact,
-            mask_exact,
-            idx_exact,
-            aux_labels_all_ignored,
-            isolation_ok,
-            causality_ok,
-            predictor_ok,
-        ])
+        ok = all(
+            [
+                ids_exact,
+                labels_exact,
+                mask_exact,
+                idx_exact,
+                aux_labels_all_ignored,
+                isolation_ok,
+                causality_ok,
+                predictor_ok,
+            ]
+        )
         all_pass = all_pass and ok
         details[tag] = {
             "pass": ok,
@@ -267,14 +305,24 @@ def run_gate1_structural(
             "predictor_visibility": predictor_ok,
             "active_lm_tokens": n_active_lm,
             "total_b1_positions": n_total_b1,
-            "lm_head_token_reduction_pct": round(100.0 * (1.0 - n_active_lm / n_total_b1), 2),
+            "lm_head_token_reduction_pct": round(
+                100.0 * (1.0 - n_active_lm / n_total_b1), 2
+            ),
         }
     return {"pass": all_pass, "batches": details}
 
 
-def _score_jepa_pair(ref: dict[str, Any], cand: dict[str, Any], tol: dict[str, float]) -> dict[str, Any]:
-    h_rel = float((ref["active_h"] - cand["active_h"]).norm().item() / max(1e-12, ref["active_h"].norm().item()))
-    emb_rel = float((ref["emb_pair"] - cand["emb_pair"]).norm().item() / max(1e-12, ref["emb_pair"].norm().item()))
+def _score_jepa_pair(
+    ref: dict[str, Any], cand: dict[str, Any], tol: dict[str, float]
+) -> dict[str, Any]:
+    h_rel = float(
+        (ref["active_h"] - cand["active_h"]).norm().item()
+        / max(1e-12, ref["active_h"].norm().item())
+    )
+    emb_rel = float(
+        (ref["emb_pair"] - cand["emb_pair"]).norm().item()
+        / max(1e-12, ref["emb_pair"].norm().item())
+    )
     lm_abs = abs(ref["lm_loss"] - cand["lm_loss"])
     jepa_abs = abs(ref["jepa_loss"] - cand["jepa_loss"])
     tot_abs = abs(ref["total_loss"] - cand["total_loss"])
@@ -305,8 +353,13 @@ def _score_jepa_pair(ref: dict[str, Any], cand: dict[str, Any], tol: dict[str, f
     }
 
 
-def _score_ntp_pair(ref: dict[str, Any], cand: dict[str, Any], tol: dict[str, float]) -> dict[str, Any]:
-    h_rel = float((ref["active_h"] - cand["active_h"]).norm().item() / max(1e-12, ref["active_h"].norm().item()))
+def _score_ntp_pair(
+    ref: dict[str, Any], cand: dict[str, Any], tol: dict[str, float]
+) -> dict[str, Any]:
+    h_rel = float(
+        (ref["active_h"] - cand["active_h"]).norm().item()
+        / max(1e-12, ref["active_h"].norm().item())
+    )
     lm_abs = abs(ref["lm_loss"] - cand["lm_loss"])
     g_rel, g_cos, g_max = _compare_grad_lists(ref["grads"], cand["grads"])
     ok = (
@@ -356,22 +409,37 @@ def run_gate2_numerical(
 
         for tag, cpu_mb in probe_batches.items():
             bgpu = clone_batch_to_device(cpu_mb, device, "jepa_packed")
-            len_m = (compute_unpad_lengths(bgpu["attention_mask"]) + args.last_token + 1).tolist()
-            len_u = (compute_unpad_lengths(bgpu["attention_mask_user"]) + args.last_token + 1).tolist()
-            len_a = (compute_unpad_lengths(bgpu["attention_mask_assistant"]) + args.last_token + 1).tolist()
+            len_m = (
+                compute_unpad_lengths(bgpu["attention_mask"]) + args.last_token + 1
+            ).tolist()
+            len_u = (
+                compute_unpad_lengths(bgpu["attention_mask_user"]) + args.last_token + 1
+            ).tolist()
+            len_a = (
+                compute_unpad_lengths(bgpu["attention_mask_assistant"])
+                + args.last_token
+                + 1
+            ).tolist()
             len_aux = [u + a for u, a in zip(len_u, len_a)]
 
             # Reference B1
             b1_in, b1_iu, b1_ia = build_official_b1_inputs(bgpu, args.last_token, dtype)
-            ref_b1 = _eval_packed_forward_backward(model, b1_in, b1_iu, b1_ia, args, len_m, len_aux)
+            ref_b1 = _eval_packed_forward_backward(
+                model, b1_in, b1_iu, b1_ia, args, len_m, len_aux
+            )
             del b1_in
             if device.type == "cuda":
                 torch.cuda.empty_cache()
 
             # Candidate H2a (aux_hidden_only)
             cand_h2a = _eval_h2_forward_backward(
-                model, bgpu, args, active_lm_head_only=False, dtype=dtype,
-                active_main_lens=len_m, active_aux_lens=len_aux,
+                model,
+                bgpu,
+                args,
+                active_lm_head_only=False,
+                dtype=dtype,
+                active_main_lens=len_m,
+                active_aux_lens=len_aux,
             )
             h2a_res[tag] = _score_jepa_pair(ref_b1, cand_h2a, tol)
             h2a_all_pass = h2a_all_pass and h2a_res[tag]["pass"]
@@ -381,8 +449,13 @@ def run_gate2_numerical(
 
             # Candidate H2b (active_lm_head)
             cand_h2b = _eval_h2_forward_backward(
-                model, bgpu, args, active_lm_head_only=True, dtype=dtype,
-                active_main_lens=len_m, active_aux_lens=len_aux,
+                model,
+                bgpu,
+                args,
+                active_lm_head_only=True,
+                dtype=dtype,
+                active_main_lens=len_m,
+                active_aux_lens=len_aux,
             )
             h2b_res[tag] = _score_jepa_pair(ref_b1, cand_h2b, tol)
             h2b_all_pass = h2b_all_pass and h2b_res[tag]["pass"]
@@ -393,10 +466,16 @@ def run_gate2_numerical(
             # Standalone BF16 diagnostic for H1 align_to=128 (on mixed batch only, 1 extra forward/bwd)
             if dname == "bf16" and tag == "mixed":
                 tr128_in, tr128_iu, tr128_ia, s128 = build_packed_tail_trimmed_inputs(
-                    bgpu, last_token=args.last_token, align_to=128,
-                    mask_dtype=dtype, trim_tail=True, vectorized_mask=True,
+                    bgpu,
+                    last_token=args.last_token,
+                    align_to=128,
+                    mask_dtype=dtype,
+                    trim_tail=True,
+                    vectorized_mask=True,
                 )
-                cand_128 = _eval_packed_forward_backward(model, tr128_in, tr128_iu, tr128_ia, args, len_m, len_aux)
+                cand_128 = _eval_packed_forward_backward(
+                    model, tr128_in, tr128_iu, tr128_ia, args, len_m, len_aux
+                )
                 h1_align128_diag = _score_jepa_pair(ref_b1, cand_128, tol)
                 h1_align128_diag["s_trim"] = s128
                 del tr128_in, cand_128
@@ -478,7 +557,9 @@ def run_config_micro_step(
 
     if cfg_name == "jepa_packed":
         bsz = batch_gpu["input_ids"].shape[0]
-        llm_in, idx_u, idx_a = build_official_b1_inputs(batch_gpu, args.last_token, model_dtype)
+        llm_in, idx_u, idx_a = build_official_b1_inputs(
+            batch_gpu, args.last_token, model_dtype
+        )
         out = model(**llm_in, output_hidden_states=True)
         lm_loss = out.loss
         aux_h = out.hidden_states[-1][bsz : bsz * 2]
@@ -492,8 +573,12 @@ def run_config_micro_step(
     if cfg_name == "jepa_packed_vec_mask":
         bsz = batch_gpu["input_ids"].shape[0]
         llm_in, idx_u, idx_a, _ = build_packed_tail_trimmed_inputs(
-            batch_gpu, last_token=args.last_token, align_to=16,
-            mask_dtype=model_dtype, trim_tail=False, vectorized_mask=True,
+            batch_gpu,
+            last_token=args.last_token,
+            align_to=16,
+            mask_dtype=model_dtype,
+            trim_tail=False,
+            vectorized_mask=True,
         )
         out = model(**llm_in, output_hidden_states=True)
         lm_loss = out.loss
@@ -507,19 +592,33 @@ def run_config_micro_step(
 
     if cfg_name == "jepa_packed_h2a_aux_hidden_only":
         res = forward_jepa_packed_h2(
-            model, batch_gpu, last_token=args.last_token, lbd=args.lbd, gamma=args.gamma,
-            active_lm_head_only=False, mask_dtype=model_dtype,
+            model,
+            batch_gpu,
+            last_token=args.last_token,
+            lbd=args.lbd,
+            gamma=args.gamma,
+            active_lm_head_only=False,
+            mask_dtype=model_dtype,
         )
         (res["total_loss"] / args.grad_accum).backward()
-        return float(res["lm_loss"].detach().cpu()), float(res["jepa_loss"].detach().cpu())
+        return float(res["lm_loss"].detach().cpu()), float(
+            res["jepa_loss"].detach().cpu()
+        )
 
     if cfg_name == "jepa_packed_h2b_active_lm_head":
         res = forward_jepa_packed_h2(
-            model, batch_gpu, last_token=args.last_token, lbd=args.lbd, gamma=args.gamma,
-            active_lm_head_only=True, mask_dtype=model_dtype,
+            model,
+            batch_gpu,
+            last_token=args.last_token,
+            lbd=args.lbd,
+            gamma=args.gamma,
+            active_lm_head_only=True,
+            mask_dtype=model_dtype,
         )
         (res["total_loss"] / args.grad_accum).backward()
-        return float(res["lm_loss"].detach().cpu()), float(res["jepa_loss"].detach().cpu())
+        return float(res["lm_loss"].detach().cpu()), float(
+            res["jepa_loss"].detach().cpu()
+        )
 
     raise ValueError(f"Unknown cfg_name: {cfg_name}")
 
@@ -591,23 +690,35 @@ def main() -> None:
         torch.cuda.current_device = lambda: 0  # type: ignore[assignment]
 
     t_load0 = time.perf_counter()
-    model, tokenizer = build_model_and_tokenizer(args, finetune_mod, device, model_dtype)
-    init_state_cpu = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    model, tokenizer = build_model_and_tokenizer(
+        args, finetune_mod, device, model_dtype
+    )
+    init_state_cpu = {
+        k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+    }
     sync_device(device)
     model_load_s = time.perf_counter() - t_load0
 
     t_data0 = time.perf_counter()
-    micro_batches, dataset_stats = prepare_synth_dataset_and_stats(args, finetune_mod, tokenizer)
+    micro_batches, dataset_stats = prepare_synth_dataset_and_stats(
+        args, finetune_mod, tokenizer
+    )
     dataset_prep_s = time.perf_counter() - t_data0
     probe_batches = select_probe_batches(micro_batches, args.last_token)
 
-    print("\n[Gate 1] Verifying structural isolation, causality, and exact mask/label properties...", flush=True)
+    print(
+        "\n[Gate 1] Verifying structural isolation, causality, and exact mask/label properties...",
+        flush=True,
+    )
     t_g1 = time.perf_counter()
     gate1 = run_gate1_structural(probe_batches, args, device, model_dtype)
     gate1_s = time.perf_counter() - t_g1
     print(f"  Gate 1 PASS = {gate1['pass']}", flush=True)
 
-    print("\n[Gate 2] Verifying FP32 and BF16 hidden states, losses, and gradients for H2a, H2b, NTP_active...", flush=True)
+    print(
+        "\n[Gate 2] Verifying FP32 and BF16 hidden states, losses, and gradients for H2a, H2b, NTP_active...",
+        flush=True,
+    )
     t_g2 = time.perf_counter()
     gate2 = run_gate2_numerical(model, init_state_cpu, probe_batches, args, device)
     gate2_s = time.perf_counter() - t_g2
@@ -630,7 +741,10 @@ def main() -> None:
     gate3_s = 0.0
 
     if gate1["pass"] and gate2["pass"]:
-        print("\n[Gate 3] Running single-session unprofiled alternating-block benchmark...", flush=True)
+        print(
+            "\n[Gate 3] Running single-session unprofiled alternating-block benchmark...",
+            flush=True,
+        )
         t_g3 = time.perf_counter()
         optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
         per_cfg_times: dict[str, list[float]] = {c: [] for c in BENCH_CONFIGS}
@@ -638,7 +752,10 @@ def main() -> None:
         per_cfg_peak_res: dict[str, list[float]] = {c: [] for c in BENCH_CONFIGS}
 
         for b_idx in range(args.num_blocks):
-            order = BENCH_CONFIGS[b_idx % len(BENCH_CONFIGS) :] + BENCH_CONFIGS[: b_idx % len(BENCH_CONFIGS)]
+            order = (
+                BENCH_CONFIGS[b_idx % len(BENCH_CONFIGS) :]
+                + BENCH_CONFIGS[: b_idx % len(BENCH_CONFIGS)]
+            )
             for cfg in order:
                 model.load_state_dict(init_state_cpu)
                 model.to(device=device, dtype=model_dtype)
@@ -649,8 +766,14 @@ def main() -> None:
 
                 for w in range(args.warmup_updates):
                     run_full_optimizer_update(
-                        model, optimizer, micro_batches, w * args.grad_accum,
-                        cfg, args, device, model_dtype,
+                        model,
+                        optimizer,
+                        micro_batches,
+                        w * args.grad_accum,
+                        cfg,
+                        args,
+                        device,
+                        model_dtype,
                     )
                 if device.type == "cuda":
                     torch.cuda.reset_peak_memory_stats(device)
@@ -658,19 +781,27 @@ def main() -> None:
                 for u in range(args.updates_per_block):
                     start_mb = (args.warmup_updates + u) * args.grad_accum
                     rec = run_full_optimizer_update(
-                        model, optimizer, micro_batches, start_mb,
-                        cfg, args, device, model_dtype,
+                        model,
+                        optimizer,
+                        micro_batches,
+                        start_mb,
+                        cfg,
+                        args,
+                        device,
+                        model_dtype,
                     )
                     per_cfg_times[cfg].append(rec["wall_s"])
-                    block_log.append({
-                        "block": b_idx,
-                        "config": cfg,
-                        "update": u,
-                        "wall_s": round(rec["wall_s"], 5),
-                        "mean_lm_loss": round(rec["mean_lm_loss"], 5),
-                        "mean_jepa_loss": round(rec["mean_jepa_loss"], 5),
-                        "telemetry": query_gpu_telemetry(),
-                    })
+                    block_log.append(
+                        {
+                            "block": b_idx,
+                            "config": cfg,
+                            "update": u,
+                            "wall_s": round(rec["wall_s"], 5),
+                            "mean_lm_loss": round(rec["mean_lm_loss"], 5),
+                            "mean_jepa_loss": round(rec["mean_jepa_loss"], 5),
+                            "telemetry": query_gpu_telemetry(),
+                        }
+                    )
                     print(
                         f"  block={b_idx} cfg={cfg:32s} upd={u} -> {rec['wall_s']:.4f}s "
                         f"(lm={rec['mean_lm_loss']:.4f}, jepa={rec['mean_jepa_loss']:.4f})",
@@ -678,8 +809,12 @@ def main() -> None:
                     )
 
                 if device.type == "cuda":
-                    per_cfg_peak_alloc[cfg].append(torch.cuda.max_memory_allocated(device) / (1024**3))
-                    per_cfg_peak_res[cfg].append(torch.cuda.max_memory_reserved(device) / (1024**3))
+                    per_cfg_peak_alloc[cfg].append(
+                        torch.cuda.max_memory_allocated(device) / (1024**3)
+                    )
+                    per_cfg_peak_res[cfg].append(
+                        torch.cuda.max_memory_reserved(device) / (1024**3)
+                    )
                 else:
                     per_cfg_peak_alloc[cfg].append(0.0)
                     per_cfg_peak_res[cfg].append(0.0)
@@ -690,14 +825,23 @@ def main() -> None:
         gate3_s = time.perf_counter() - t_g3
 
         b1_mean = statistics.mean(per_cfg_times["jepa_packed"])
-        b1_std = statistics.stdev(per_cfg_times["jepa_packed"]) if len(per_cfg_times["jepa_packed"]) > 1 else 0.0
+        b1_std = (
+            statistics.stdev(per_cfg_times["jepa_packed"])
+            if len(per_cfg_times["jepa_packed"]) > 1
+            else 0.0
+        )
         ntp_mean = statistics.mean(per_cfg_times["ntp"])
         ntp_act_mean = statistics.mean(per_cfg_times["ntp_active_lm_head"])
         b1_alloc = max(per_cfg_peak_alloc["jepa_packed"])
 
-        eff_tokens_ntp = dataset_stats["main_ntp_view"]["mean"] * args.batch_size * args.grad_accum
+        eff_tokens_ntp = (
+            dataset_stats["main_ntp_view"]["mean"] * args.batch_size * args.grad_accum
+        )
         eff_tokens_jepa = (
-            (dataset_stats["main_ntp_view"]["mean"] + dataset_stats["packed_aux_active_mask_span"]["mean"])
+            (
+                dataset_stats["main_ntp_view"]["mean"]
+                + dataset_stats["packed_aux_active_mask_span"]["mean"]
+            )
             * args.batch_size
             * args.grad_accum
         )
@@ -724,47 +868,71 @@ def main() -> None:
             memory_summary[cfg] = {
                 "peak_allocated_gib": round(max(per_cfg_peak_alloc[cfg]), 4),
                 "peak_reserved_gib": round(max(per_cfg_peak_res[cfg]), 4),
-                "saved_vs_b1_allocated_gib": round(b1_alloc - max(per_cfg_peak_alloc[cfg]), 4),
+                "saved_vs_b1_allocated_gib": round(
+                    b1_alloc - max(per_cfg_peak_alloc[cfg]), 4
+                ),
             }
 
-        def eval_candidate(cname: str, passed_gate: bool, fair_ntp_key: str) -> dict[str, Any]:
+        def eval_candidate(
+            cname: str, passed_gate: bool, fair_ntp_key: str
+        ) -> dict[str, Any]:
             m_c = timing_summary[cname]["mean_s"]
             s_c = timing_summary[cname]["std_s"]
             red_pct = 100.0 * (b1_mean - m_c) / b1_mean
             comb_std = (b1_std**2 + s_c**2) ** 0.5
             margin_sigma = (b1_mean - m_c) / comb_std if comb_std > 0 else 999.0
             mem_ok = memory_summary[cname]["peak_allocated_gib"] <= b1_alloc + 0.5
-            promoted = passed_gate and (red_pct >= PROMOTION_MIN_SPEEDUP_PCT) and (margin_sigma >= 3.0) and mem_ok
+            promoted = (
+                passed_gate
+                and (red_pct >= PROMOTION_MIN_SPEEDUP_PCT)
+                and (margin_sigma >= 3.0)
+                and mem_ok
+            )
             return {
                 "candidate": cname,
                 "correctness_passed": passed_gate,
                 "time_reduction_vs_b1_pct": round(red_pct, 3),
                 "speedup_vs_b1_x": round(b1_mean / m_c, 4),
                 "margin_in_combined_std": round(margin_sigma, 2),
-                "memory_saved_vs_b1_gib": memory_summary[cname]["saved_vs_b1_allocated_gib"],
+                "memory_saved_vs_b1_gib": memory_summary[cname][
+                    "saved_vs_b1_allocated_gib"
+                ],
                 "fair_ntp_baseline": fair_ntp_key,
-                "fair_jepa_to_ntp_ratio": round(m_c / timing_summary[fair_ntp_key]["mean_s"], 4),
+                "fair_jepa_to_ntp_ratio": round(
+                    m_c / timing_summary[fair_ntp_key]["mean_s"], 4
+                ),
                 "baseline_b1_to_ntp_ratio": round(b1_mean / ntp_mean, 4),
                 "compile_cost_s": 0.0,
                 "promoted_to_full_train": promoted,
             }
 
-        cand_h2a_dec = eval_candidate("jepa_packed_h2a_aux_hidden_only", gate2["h2a_pass"], "ntp")
-        cand_h2b_dec = eval_candidate("jepa_packed_h2b_active_lm_head", gate2["h2b_pass"], "ntp_active_lm_head")
+        cand_h2a_dec = eval_candidate(
+            "jepa_packed_h2a_aux_hidden_only", gate2["h2a_pass"], "ntp"
+        )
+        cand_h2b_dec = eval_candidate(
+            "jepa_packed_h2b_active_lm_head", gate2["h2b_pass"], "ntp_active_lm_head"
+        )
         promotion = {
             "h2a_aux_hidden_only": cand_h2a_dec,
             "h2b_active_lm_head": cand_h2b_dec,
             "best_promoted_candidate": (
                 "jepa_packed_h2b_active_lm_head"
                 if cand_h2b_dec["promoted_to_full_train"]
-                else ("jepa_packed_h2a_aux_hidden_only" if cand_h2a_dec["promoted_to_full_train"] else None)
+                else (
+                    "jepa_packed_h2a_aux_hidden_only"
+                    if cand_h2a_dec["promoted_to_full_train"]
+                    else None
+                )
             ),
             "promoted_to_full_train": bool(
-                cand_h2a_dec["promoted_to_full_train"] or cand_h2b_dec["promoted_to_full_train"]
+                cand_h2a_dec["promoted_to_full_train"]
+                or cand_h2b_dec["promoted_to_full_train"]
             ),
         }
     else:
-        print("\n[HALT] Correctness gate FAILED — skipping speed benchmark.", flush=True)
+        print(
+            "\n[HALT] Correctness gate FAILED — skipping speed benchmark.", flush=True
+        )
         promotion = {
             "promoted_to_full_train": False,
             "best_promoted_candidate": None,
@@ -785,7 +953,9 @@ def main() -> None:
             "gate2_numerical_s": round(gate2_s, 3),
             "gate3_benchmark_s": round(gate3_s, 3),
             "total_wall_s": round(total_wall_s, 3),
-            "total_gpu_hours": round(total_wall_s / 3600.0, 4) if device.type == "cuda" else 0.0,
+            "total_gpu_hours": round(total_wall_s / 3600.0, 4)
+            if device.type == "cuda"
+            else 0.0,
         },
         "gate1_structural": gate1,
         "gate2_numerical": gate2,
@@ -795,7 +965,11 @@ def main() -> None:
         "promotion_decision": promotion,
     }
 
-    fname = "part_b2_h2_smoke_cpu.json" if args.smoke_cpu else "part_b2_h2_a100_gate_results.json"
+    fname = (
+        "part_b2_h2_smoke_cpu.json"
+        if args.smoke_cpu
+        else "part_b2_h2_a100_gate_results.json"
+    )
     out_path = out_dir / fname
     with out_path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)

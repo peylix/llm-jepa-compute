@@ -213,7 +213,10 @@ class MinimalSmokeTokenizer:
         return added
 
     def apply_chat_template(
-        self, messages: list[dict], tokenize: bool = False, add_generation_prompt: bool = False
+        self,
+        messages: list[dict],
+        tokenize: bool = False,
+        add_generation_prompt: bool = False,
     ):
         chunks = ["<|begin_of_text|>"]
         for m in messages:
@@ -280,17 +283,27 @@ class MinimalSmokeTokenizer:
             }
         return {"input_ids": ids, "attention_mask": attn}
 
-    def pad(self, encoded_inputs: list[dict[str, Any]], return_tensors: str | None = None, **kwargs) -> dict[str, Any]:
+    def pad(
+        self,
+        encoded_inputs: list[dict[str, Any]],
+        return_tensors: str | None = None,
+        **kwargs,
+    ) -> dict[str, Any]:
         keys = encoded_inputs[0].keys()
         out: dict[str, Any] = {}
         for k in keys:
             vals = [ex[k] for ex in encoded_inputs]
-            out[k] = torch.tensor(vals, dtype=torch.long) if return_tensors == "pt" else vals
+            out[k] = (
+                torch.tensor(vals, dtype=torch.long) if return_tensors == "pt" else vals
+            )
         return out
 
 
 def build_model_and_tokenizer(
-    args: argparse.Namespace, finetune_mod: Any, device: torch.device, dtype: torch.dtype
+    args: argparse.Namespace,
+    finetune_mod: Any,
+    device: torch.device,
+    dtype: torch.dtype,
 ) -> tuple[LlamaForCausalLM, Any]:
     """Load either the official Llama-3.2-1B-Instruct or the tiny CPU smoke model."""
     if args.smoke_cpu:
@@ -470,7 +483,9 @@ def prepare_synth_dataset_and_stats(
         "main_ntp_view": dist_summary(main_lens, args.max_length),
         "user_text_view": dist_summary(user_lens, args.max_length),
         "assistant_code_view": dist_summary(asst_lens, args.max_length),
-        "packed_aux_active_mask_span": dist_summary(packed_active_lens, args.max_length),
+        "packed_aux_active_mask_span": dist_summary(
+            packed_active_lens, args.max_length
+        ),
         "packed_aux_raw_nonpad_sum": dist_summary(packed_raw_sum_lens, args.max_length),
     }
     return micro_batches, dataset_stats
@@ -585,7 +600,9 @@ def run_micro_step(
                 u_emb = user_h[range(first_dim), index_user, :]
                 a_emb = asst_h[range(first_dim), index_assistant, :]
                 jepa_loss = 1.0 - torch.mean(F.cosine_similarity(u_emb, a_emb, dim=-1))
-                total_loss = (args.gamma * lm_loss + args.lbd * jepa_loss) / args.grad_accum
+                total_loss = (
+                    args.gamma * lm_loss + args.lbd * jepa_loss
+                ) / args.grad_accum
         with cm("partb::backward_total"):
             total_loss.backward()
         return float(lm_loss.detach().cpu()), float(jepa_loss.detach().cpu())
@@ -601,10 +618,16 @@ def run_micro_step(
                 dtype=model_dtype,
                 device=device,
             )
-            last_tok = upstream_last_token_index(
-                batch_gpu["input_ids"], batch_gpu["labels"], batch_gpu["attention_mask"],
-                args.last_token,
-            ) if False else None
+            last_tok = (
+                upstream_last_token_index(
+                    batch_gpu["input_ids"],
+                    batch_gpu["labels"],
+                    batch_gpu["attention_mask"],
+                    args.last_token,
+                )
+                if False
+                else None
+            )
             # Exact call order matching RepresentationTrainer.build_with_additive_mask:
             last_tok = upstream_last_token_index(
                 batch_gpu["input_ids"], batch_gpu["attention_mask"], args.last_token
@@ -626,9 +649,9 @@ def run_micro_step(
                 batch_gpu["input_ids_user"][i, length_u : length_u + length_a] = (
                     batch_gpu["input_ids_assistant"][i, :length_a]
                 )
-                batch_gpu["labels_user"][i, length_u : length_u + length_a] = (
-                    batch_gpu["labels_assistant"][i, :length_a]
-                )
+                batch_gpu["labels_user"][i, length_u : length_u + length_a] = batch_gpu[
+                    "labels_assistant"
+                ][i, :length_a]
                 mask[i, :, 0:length, 0:length] = upstream_build_additive_mask_2d(
                     length, model_dtype
                 )
@@ -661,7 +684,9 @@ def run_micro_step(
                 u_emb = aux_h[range(first_dim), index_user, :]
                 a_emb = aux_h[range(first_dim), index_assistant, :]
                 jepa_loss = 1.0 - torch.mean(F.cosine_similarity(u_emb, a_emb, dim=-1))
-                total_loss = (args.gamma * lm_loss + args.lbd * jepa_loss) / args.grad_accum
+                total_loss = (
+                    args.gamma * lm_loss + args.lbd * jepa_loss
+                ) / args.grad_accum
         with cm("partb::backward_total"):
             total_loss.backward()
         return float(lm_loss.detach().cpu()), float(jepa_loss.detach().cpu())
@@ -676,7 +701,12 @@ def install_SubmoduleProfilerHooks(model: LlamaForCausalLM):
     Tracks whether we are currently inside ``partb::backward_total`` so forward
     executions triggered during backward are cleanly tagged as ``recompute``!
     """
-    state = {"in_backward": False, "repeat_kv_calls": 0, "gqa_native_calls": 0, "sdpa_calls": 0}
+    state = {
+        "in_backward": False,
+        "repeat_kv_calls": 0,
+        "gqa_native_calls": 0,
+        "sdpa_calls": 0,
+    }
     handles: list[Any] = []
 
     def wrap_module(mod: nn.Module, tag: str):
@@ -930,15 +960,27 @@ def extract_profiler_breakdown(
         if s_us > 0:
             if "scaled_dot_product" in low or "fmha" in low or "flash" in low:
                 kernel_categories["attention_sdpa_kernel"] += s_us
-            elif any(k in low for k in ("mm", "gemm", "linear", "addmm", "bmm", "matmul")):
+            elif any(
+                k in low for k in ("mm", "gemm", "linear", "addmm", "bmm", "matmul")
+            ):
                 kernel_categories["gemm_linear_projections_mlp_head"] += s_us
-            elif any(k in low for k in ("adam", "foreach", "lerp", " norm", "linalg_vector_norm")):
+            elif any(
+                k in low
+                for k in ("adam", "foreach", "lerp", " norm", "linalg_vector_norm")
+            ):
                 kernel_categories["optimizer_and_grad_clip_kernels"] += s_us
-            elif any(k in low for k in ("nll_loss", "log_softmax", "cross_entropy", "cosine")):
+            elif any(
+                k in low for k in ("nll_loss", "log_softmax", "cross_entropy", "cosine")
+            ):
                 kernel_categories["loss_kernels"] += s_us
-            elif any(k in low for k in ("silu", "mul", "add", "pow", "rsqrt", "LayerNorm", "rms")):
+            elif any(
+                k in low
+                for k in ("silu", "mul", "add", "pow", "rsqrt", "LayerNorm", "rms")
+            ):
                 kernel_categories["pointwise_norm_activation_rope"] += s_us
-            elif any(k in low for k in ("copy", "cat", "slice", "index", "fill", "triu")):
+            elif any(
+                k in low for k in ("copy", "cat", "slice", "index", "fill", "triu")
+            ):
                 kernel_categories["data_movement_mask_indexing_cat"] += s_us
             else:
                 kernel_categories["other_kernels"] += s_us
@@ -971,7 +1013,9 @@ def extract_profiler_breakdown(
         dispatched_backend = "unknown"
 
     # Extrapolate scoped module breakdown to 1 full update (32 micro-steps + 1 optimizer step)
-    def scaled_ms(scope_key: str, table: dict[str, float], is_opt: bool = False) -> float:
+    def scaled_ms(
+        scope_key: str, table: dict[str, float], is_opt: bool = False
+    ) -> float:
         raw_ms = table.get(scope_key, 0.0) / 1000.0
         return round(raw_ms if is_opt else raw_ms * scale_to_full_update, 3)
 
@@ -980,7 +1024,9 @@ def extract_profiler_breakdown(
         "mask_and_pack_device_ms": scaled_ms("partb::mask_and_pack", mod_scopes_dev_us),
         "mask_and_pack_cpu_ms": scaled_ms("partb::mask_and_pack", mod_scopes_cpu_us),
         "forward_total_device_ms": scaled_ms("partb::forward_total", mod_scopes_dev_us),
-        "backward_total_device_ms": scaled_ms("partb::backward_total", mod_scopes_dev_us),
+        "backward_total_device_ms": scaled_ms(
+            "partb::backward_total", mod_scopes_dev_us
+        ),
         "checkpoint_layers_bwd_incl_recompute_ms": round(
             (checkpoint_bwd_total_us / 1000.0) * scale_to_full_update, 3
         ),
@@ -992,15 +1038,25 @@ def extract_profiler_breakdown(
             ),
             3,
         ),
-        "optimizer_step_device_ms": scaled_ms("partb::optimizer_step", mod_scopes_dev_us, is_opt=True),
-        "optimizer_step_cpu_ms": scaled_ms("partb::optimizer_step", mod_scopes_cpu_us, is_opt=True),
+        "optimizer_step_device_ms": scaled_ms(
+            "partb::optimizer_step", mod_scopes_dev_us, is_opt=True
+        ),
+        "optimizer_step_cpu_ms": scaled_ms(
+            "partb::optimizer_step", mod_scopes_cpu_us, is_opt=True
+        ),
         # Fine-grained forward & recompute module scopes
         "attn_qkv_proj_fwd_ms": scaled_ms("mod::attn_qkv_proj::fwd", mod_scopes_dev_us),
-        "attn_qkv_proj_recompute_ms": scaled_ms("mod::attn_qkv_proj::recompute", mod_scopes_dev_us),
+        "attn_qkv_proj_recompute_ms": scaled_ms(
+            "mod::attn_qkv_proj::recompute", mod_scopes_dev_us
+        ),
         "attn_sdpa_fwd_ms": scaled_ms("mod::attn_sdpa::fwd", mod_scopes_dev_us),
-        "attn_sdpa_recompute_ms": scaled_ms("mod::attn_sdpa::recompute", mod_scopes_dev_us),
+        "attn_sdpa_recompute_ms": scaled_ms(
+            "mod::attn_sdpa::recompute", mod_scopes_dev_us
+        ),
         "attn_o_proj_fwd_ms": scaled_ms("mod::attn_o_proj::fwd", mod_scopes_dev_us),
-        "attn_o_proj_recompute_ms": scaled_ms("mod::attn_o_proj::recompute", mod_scopes_dev_us),
+        "attn_o_proj_recompute_ms": scaled_ms(
+            "mod::attn_o_proj::recompute", mod_scopes_dev_us
+        ),
         "mlp_fwd_ms": scaled_ms("mod::mlp_block::fwd", mod_scopes_dev_us),
         "mlp_recompute_ms": scaled_ms("mod::mlp_block::recompute", mod_scopes_dev_us),
         "rmsnorm_fwd_ms": scaled_ms("mod::rmsnorm::fwd", mod_scopes_dev_us)
@@ -1008,8 +1064,12 @@ def extract_profiler_breakdown(
         "rmsnorm_recompute_ms": scaled_ms("mod::rmsnorm::recompute", mod_scopes_dev_us),
         "embed_tokens_fwd_ms": scaled_ms("mod::embed_tokens::fwd", mod_scopes_dev_us),
         "lm_head_fwd_ms": scaled_ms("mod::lm_head::fwd", mod_scopes_dev_us),
-        "ntp_cross_entropy_fwd_ms": scaled_ms("mod::ntp_cross_entropy::fwd", mod_scopes_dev_us),
-        "jepa_cosine_loss_fwd_ms": scaled_ms("partb::jepa_cosine_loss", mod_scopes_dev_us),
+        "ntp_cross_entropy_fwd_ms": scaled_ms(
+            "mod::ntp_cross_entropy::fwd", mod_scopes_dev_us
+        ),
+        "jepa_cosine_loss_fwd_ms": scaled_ms(
+            "partb::jepa_cosine_loss", mod_scopes_dev_us
+        ),
     }
 
     # Derived high-level forward share percentages
@@ -1029,7 +1089,9 @@ def extract_profiler_breakdown(
             100.0 * scoped_full_update_ms["attn_sdpa_fwd_ms"] / fwd_tot, 2
         ),
         "attention_with_qkv_o_proj_pct": round(100.0 * attn_fwd_all / fwd_tot, 2),
-        "mlp_block_pct": round(100.0 * scoped_full_update_ms["mlp_fwd_ms"] / fwd_tot, 2),
+        "mlp_block_pct": round(
+            100.0 * scoped_full_update_ms["mlp_fwd_ms"] / fwd_tot, 2
+        ),
         "lm_head_only_pct": round(
             100.0 * scoped_full_update_ms["lm_head_fwd_ms"] / fwd_tot, 2
         ),
@@ -1048,11 +1110,15 @@ def extract_profiler_breakdown(
     total_self_dev_us = max(1.0, sum(kernel_categories.values()))
     kernel_breakdown_pct = {
         k: round(100.0 * v / total_self_dev_us, 2)
-        for k, v in sorted(kernel_categories.items(), key=lambda kv: kv[1], reverse=True)
+        for k, v in sorted(
+            kernel_categories.items(), key=lambda kv: kv[1], reverse=True
+        )
     }
     kernel_breakdown_scaled_ms = {
         k: round((v / 1000.0) * scale_to_full_update, 3)
-        for k, v in sorted(kernel_categories.items(), key=lambda kv: kv[1], reverse=True)
+        for k, v in sorted(
+            kernel_categories.items(), key=lambda kv: kv[1], reverse=True
+        )
     }
 
     return {
@@ -1068,7 +1134,9 @@ def extract_profiler_breakdown(
         },
         "cuda_sync_and_scalar_Copy": {
             "profiled_window_calls": sync_calls,
-            "estimated_calls_per_full_update": int(round(sync_calls * scale_to_full_update)),
+            "estimated_calls_per_full_update": int(
+                round(sync_calls * scale_to_full_update)
+            ),
             "estimated_cpu_sync_ms_per_full_update": round(
                 (sync_time_us / 1000.0) * scale_to_full_update, 3
             ),
@@ -1118,7 +1186,9 @@ def main() -> None:
     ledger: dict[str, float] = {}
     t0 = time.perf_counter()
     finetune_mod = import_upstream("finetune")
-    model, tokenizer = build_model_and_tokenizer(args, finetune_mod, device, model_dtype)
+    model, tokenizer = build_model_and_tokenizer(
+        args, finetune_mod, device, model_dtype
+    )
     sync_device(device)
     ledger["model_load_s"] = round(time.perf_counter() - t0, 3)
 
@@ -1135,7 +1205,9 @@ def main() -> None:
     ledger["dataset_prep_s"] = round(time.perf_counter() - t0, 3)
 
     # Snapshot initial model weights on CPU so every layout/block starts from identical weights
-    init_state_cpu = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    init_state_cpu = {
+        k: v.detach().cpu().clone() for k, v in model.state_dict().items()
+    }
 
     def reset_model_and_optimizer() -> torch.optim.Optimizer:
         model.load_state_dict(init_state_cpu)
@@ -1212,7 +1284,10 @@ def main() -> None:
                 dt = time.perf_counter() - t_u0
 
                 unprofiled_times[lay].append(dt)
-                sample_losses[lay] = {"lm_loss": round(last_lm, 5), "jepa_loss": round(last_jepa, 5)}
+                sample_losses[lay] = {
+                    "lm_loss": round(last_lm, 5),
+                    "jepa_loss": round(last_jepa, 5),
+                }
                 telem = query_gpu_telemetry()
                 block_records.append(
                     {
@@ -1279,8 +1354,12 @@ def main() -> None:
 
         pad_6n_tflops_s = fl["padded_flops"]["train_6n_tflops"] / mean_s
         eff_6n_tflops_s = fl["effective_flops"]["train_6n_tflops"] / mean_s
-        pad_hfu_tflops_s = fl["padded_flops"]["train_hfu_with_recompute_tflops"] / mean_s
-        eff_hfu_tflops_s = fl["effective_flops"]["train_hfu_with_recompute_tflops"] / mean_s
+        pad_hfu_tflops_s = (
+            fl["padded_flops"]["train_hfu_with_recompute_tflops"] / mean_s
+        )
+        eff_hfu_tflops_s = (
+            fl["effective_flops"]["train_hfu_with_recompute_tflops"] / mean_s
+        )
 
         timing_summary[lay] = {
             "n_timed_updates": len(ts),
@@ -1328,7 +1407,9 @@ def main() -> None:
     # =========================================================================
     # Phase 2: Short-Window PyTorch Profiler Operator Attribution & Chrome Trace
     # =========================================================================
-    print("\n[Phase 2] Running short-window PyTorch Profiler attribution & trace export...")
+    print(
+        "\n[Phase 2] Running short-window PyTorch Profiler attribution & trace export..."
+    )
     t_phase2 = time.perf_counter()
     activities = [ProfilerActivity.CPU]
     if device.type == "cuda":
@@ -1370,7 +1451,9 @@ def main() -> None:
                 ) as prof:
                     for m_idx in range(args.profile_micro_steps):
                         with record_function("partb::batch_h2d"):
-                            bgpu = clone_batch_to_device(micro_batches[m_idx], device, lay)
+                            bgpu = clone_batch_to_device(
+                                micro_batches[m_idx], device, lay
+                            )
                         run_micro_step(
                             model, bgpu, lay, args, model_dtype, profile_scopes=True
                         )
@@ -1404,7 +1487,9 @@ def main() -> None:
                 with profile(activities=activities, record_shapes=False) as trace_prof:
                     for m_idx in range(args.trace_micro_steps):
                         with record_function("partb::batch_h2d"):
-                            bgpu = clone_batch_to_device(micro_batches[m_idx], device, lay)
+                            bgpu = clone_batch_to_device(
+                                micro_batches[m_idx], device, lay
+                            )
                         run_micro_step(
                             model, bgpu, lay, args, model_dtype, profile_scopes=True
                         )
@@ -1419,10 +1504,17 @@ def main() -> None:
 
         raw_trace_json = traces_dir / f"_tmp_trace_{lay}.json"
         trace_prof.export_chrome_trace(str(raw_trace_json))
-        with open(raw_trace_json, "rb") as f_in, gzip.open(trace_path, "wb", compresslevel=6) as f_out:
+        with (
+            open(raw_trace_json, "rb") as f_in,
+            gzip.open(trace_path, "wb", compresslevel=6) as f_out,
+        ):
             f_out.writelines(f_in)
         raw_trace_json.unlink(missing_ok=True)
-        trace_files[lay] = str(trace_path.relative_to(REPO_ROOT)) if trace_path.is_relative_to(REPO_ROOT) else str(trace_path)
+        trace_files[lay] = (
+            str(trace_path.relative_to(REPO_ROOT))
+            if trace_path.is_relative_to(REPO_ROOT)
+            else str(trace_path)
+        )
         print(
             f"  profiled {lay:12s}: SDPA={profiler_summary[lay]['sdpa_dispatched_backend']}, "
             f"repeat_kv={profiler_summary[lay]['gqa_path']['repeat_kv_invocations']}, "
@@ -1446,16 +1538,20 @@ def main() -> None:
     hypothesis_diagnosis = {
         "H1_padding_waste": {
             "packed_effective_token_ratio_pct": b1_fl["effective_token_ratio_pct"],
-            "packed_aux_max_active_len": dataset_stats["packed_aux_active_mask_span"]["max"],
-            "packed_aux_mean_active_len": dataset_stats["packed_aux_active_mask_span"]["mean"],
-            "gemm_linear_share_of_device_time_pct": b1_prof["self_device_kernel_category_pct"].get(
-                "gemm_linear_projections_mlp_head", 0.0
-            ),
+            "packed_aux_max_active_len": dataset_stats["packed_aux_active_mask_span"][
+                "max"
+            ],
+            "packed_aux_mean_active_len": dataset_stats["packed_aux_active_mask_span"][
+                "mean"
+            ],
+            "gemm_linear_share_of_device_time_pct": b1_prof[
+                "self_device_kernel_category_pct"
+            ].get("gemm_linear_projections_mlp_head", 0.0),
         },
         "H2_auxiliary_view_lm_head_logits": {
-            "lm_head_plus_losses_share_of_fwd_pct": b1_scopes["forward_component_shares_pct"][
-                "lm_head_plus_losses_pct"
-            ],
+            "lm_head_plus_losses_share_of_fwd_pct": b1_scopes[
+                "forward_component_shares_pct"
+            ]["lm_head_plus_losses_pct"],
             "lm_head_only_share_of_fwd_pct": b1_scopes["forward_component_shares_pct"][
                 "lm_head_only_pct"
             ],
@@ -1464,9 +1560,9 @@ def main() -> None:
             ],
         },
         "H3_attention_and_mask_construction": {
-            "sdpa_kernel_share_of_device_time_pct": b1_prof["self_device_kernel_category_pct"].get(
-                "attention_sdpa_kernel", 0.0
-            ),
+            "sdpa_kernel_share_of_device_time_pct": b1_prof[
+                "self_device_kernel_category_pct"
+            ].get("attention_sdpa_kernel", 0.0),
             "mask_and_pack_cpu_ms_per_update": b1_scopes["mask_and_pack_cpu_ms"],
             "mask_and_pack_share_of_unprofiled_step_pct": round(
                 100.0
@@ -1474,9 +1570,9 @@ def main() -> None:
                 / timing_summary["jepa_packed"]["mean_step_s"],
                 2,
             ),
-            "estimated_cuda_sync_calls_per_update": b1_prof["cuda_sync_and_scalar_Copy"][
-                "estimated_calls_per_full_update"
-            ],
+            "estimated_cuda_sync_calls_per_update": b1_prof[
+                "cuda_sync_and_scalar_Copy"
+            ]["estimated_calls_per_full_update"],
         },
     }
 
@@ -1497,7 +1593,9 @@ def main() -> None:
         "chrome_traces": trace_files,
     }
 
-    out_name = "part_b1_smoke_cpu.json" if args.smoke_cpu else "part_b1_a100_results.json"
+    out_name = (
+        "part_b1_smoke_cpu.json" if args.smoke_cpu else "part_b1_a100_results.json"
+    )
     out_json = out_dir / out_name
     out_json.write_text(json.dumps(report, indent=2) + "\n")
     print(f"\n[Done] Wrote {out_json} (total wall time: {ledger['total_wall_s']:.2f}s)")

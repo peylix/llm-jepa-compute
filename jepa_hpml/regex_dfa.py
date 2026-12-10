@@ -156,7 +156,9 @@ class IntervalDFA:
 
     def complement(self) -> IntervalDFA:
         """Exact language complement ``Sigma* \\ L(self)``."""
-        new_accept = frozenset(q for q in range(self.num_states) if q not in self.accept)
+        new_accept = frozenset(
+            q for q in range(self.num_states) if q not in self.accept
+        )
         return IntervalDFA(self.num_states, new_accept, self.transitions)
 
     def minimize(self) -> IntervalDFA:
@@ -176,7 +178,9 @@ class IntervalDFA:
         if len(reach_order) < self.num_states:
             remap = {old: new for new, old in enumerate(reach_order)}
             new_trans = tuple(
-                coalesce_transitions([(lo, hi, remap[tgt]) for lo, hi, tgt in self.transitions[old]])
+                coalesce_transitions(
+                    [(lo, hi, remap[tgt]) for lo, hi, tgt in self.transitions[old]]
+                )
                 for old in reach_order
             )
             new_acc = frozenset(remap[q] for q in self.accept if q in remap)
@@ -280,7 +284,11 @@ class IntervalDFA:
             if rep in acc:
                 min_acc.add(new_b)
             raw = [
-                (elem_intervals[a][0], elem_intervals[a][1], b_remap[block_of[T[rep][a]]])
+                (
+                    elem_intervals[a][0],
+                    elem_intervals[a][1],
+                    b_remap[block_of[T[rep][a]]],
+                )
                 for a in range(k)
             ]
             min_trans.append(coalesce_transitions(raw))
@@ -373,19 +381,25 @@ def dfa_product(
         pid = pair_to_id[(qa, qb)]
         ia = qa in a.accept
         ib = qb in b.accept
-        if (op == "union" and (ia or ib)) or (op == "inter" and (ia and ib)) or (
-            op == "xor" and (ia != ib)
+        if (
+            (op == "union" and (ia or ib))
+            or (op == "inter" and (ia and ib))
+            or (op == "xor" and (ia != ib))
         ):
             acc_out.add(pid)
 
         row: list[tuple[int, int, int]] = []
-        for lo, hi, na, nb in _iter_joint_intervals(a.transitions[qa], b.transitions[qb]):
+        for lo, hi, na, nb in _iter_joint_intervals(
+            a.transitions[qa], b.transitions[qb]
+        ):
             npair = (na, nb)
             nid = pair_to_id.get(npair)
             if nid is None:
                 nid = len(pairs)
                 if nid >= max_states:
-                    raise RegexComplexityError(f"Product DFA exceeded {max_states} states")
+                    raise RegexComplexityError(
+                        f"Product DFA exceeded {max_states} states"
+                    )
                 pair_to_id[npair] = nid
                 pairs.append(npair)
                 q.append(npair)
@@ -453,7 +467,9 @@ def dfa_concat(a: IntervalDFA, b: IntervalDFA, max_states: int = 25000) -> Inter
             if nsid is None:
                 nsid = len(states)
                 if nsid >= max_states:
-                    raise RegexComplexityError(f"Concat DFA exceeded {max_states} states")
+                    raise RegexComplexityError(
+                        f"Concat DFA exceeded {max_states} states"
+                    )
                 state_to_id[nstate] = nsid
                 states.append(nstate)
                 queue.append(nstate)
@@ -483,7 +499,7 @@ def dfa_plus(a: IntervalDFA, max_states: int = 25000) -> IntervalDFA:
             ta[q][idx] = tl[ti][2]
 
     # Separate initial token from looped state 0 only if 0 in a.accept?
-    #Wait: if 0 in a.accept, empty string is already in L(a), so L(a)+ = L(a)* includes "".
+    # Wait: if 0 in a.accept, empty string is already in L(a), so L(a)+ = L(a)* includes "".
     # If 0 not in a.accept, starting at {0} accepts ""? NO, because 0 not in a.accept!
     # And whenever any transition lands in an accepting state of a, adding 0 allows restarting a!
     init = frozenset({0})
@@ -508,7 +524,9 @@ def dfa_plus(a: IntervalDFA, max_states: int = 25000) -> IntervalDFA:
             if nsid is None:
                 nsid = len(states)
                 if nsid >= max_states:
-                    raise RegexComplexityError(f"Kleene+ DFA exceeded {max_states} states")
+                    raise RegexComplexityError(
+                        f"Kleene+ DFA exceeded {max_states} states"
+                    )
                 state_to_id[nstate] = nsid
                 states.append(nstate)
                 queue.append(nstate)
@@ -520,7 +538,12 @@ def dfa_plus(a: IntervalDFA, max_states: int = 25000) -> IntervalDFA:
 
 def dfa_star(a: IntervalDFA, max_states: int = 25000) -> IntervalDFA:
     """Exact Kleene star ``L(a)*``."""
-    return dfa_product(dfa_plus(a, max_states=max_states), epsilon_dfa(), "union", max_states=max_states)
+    return dfa_product(
+        dfa_plus(a, max_states=max_states),
+        epsilon_dfa(),
+        "union",
+        max_states=max_states,
+    )
 
 
 def dfa_opt(a: IntervalDFA, max_states: int = 25000) -> IntervalDFA:
@@ -547,7 +570,9 @@ def dfa_repeat(
             base = dfa_concat(base, base, max_states=max_states)
 
     if max_rep is None:
-        return dfa_concat(res, dfa_star(a, max_states=max_states), max_states=max_states)
+        return dfa_concat(
+            res, dfa_star(a, max_states=max_states), max_states=max_states
+        )
 
     rem = max_rep - min_rep
     if rem == 0:
@@ -570,7 +595,9 @@ def equivalent_with_witness(
 ) -> tuple[bool, str | None]:
     """Test exact language equality ``L(a) == L(b)`` and return shortest witness if unequal."""
     pair_to_id: dict[tuple[int, int], int] = {(0, 0): 0}
-    parent: dict[tuple[int, int], tuple[tuple[int, int] | None, int]] = {(0, 0): (None, 0)}
+    parent: dict[tuple[int, int], tuple[tuple[int, int] | None, int]] = {
+        (0, 0): (None, 0)
+    }
     q = deque([(0, 0)])
 
     while q:
@@ -586,11 +613,15 @@ def equivalent_with_witness(
             chars.reverse()
             return False, "".join(chars)
 
-        for lo, _, na, nb in _iter_joint_intervals(a.transitions[qa], b.transitions[qb]):
+        for lo, _, na, nb in _iter_joint_intervals(
+            a.transitions[qa], b.transitions[qb]
+        ):
             npair = (na, nb)
             if npair not in pair_to_id:
                 if len(pair_to_id) >= max_states:
-                    raise RegexComplexityError(f"Equivalence search exceeded {max_states} states")
+                    raise RegexComplexityError(
+                        f"Equivalence search exceeded {max_states} states"
+                    )
                 pair_to_id[npair] = len(pair_to_id)
                 # Pick printable ASCII witness char inside [lo, hi] if available
                 rep_cp = lo
@@ -603,7 +634,12 @@ def equivalent_with_witness(
 class _BricsParser:
     """Recursive-descent parser matching ``dk.brics.automaton.RegExp``."""
 
-    def __init__(self, pattern: str, word_boundary_mode: str = "brics_delim", max_states: int = 25000):
+    def __init__(
+        self,
+        pattern: str,
+        word_boundary_mode: str = "brics_delim",
+        max_states: int = 25000,
+    ):
         self.s = pattern
         self.n = len(pattern)
         self.pos = 0
@@ -690,19 +726,25 @@ class _BricsParser:
         while self.pos < self.n and self.s[self.pos].isdigit():
             self.pos += 1
         if self.pos == start_num:
-            raise RegexSyntaxError(f"Expected integer after '{{' at position {start_num}")
+            raise RegexSyntaxError(
+                f"Expected integer after '{{' at position {start_num}"
+            )
         min_rep = int(self.s[start_num : self.pos])
         if self._match("}"):
             return min_rep, min_rep
         if not self._match(","):
-            raise RegexSyntaxError(f"Expected ',' or '}}' in quantifier at position {self.pos}")
+            raise RegexSyntaxError(
+                f"Expected ',' or '}}' in quantifier at position {self.pos}"
+            )
         if self._match("}"):
             return min_rep, None
         start_max = self.pos
         while self.pos < self.n and self.s[self.pos].isdigit():
             self.pos += 1
         if self.pos == start_max or not self._match("}"):
-            raise RegexSyntaxError(f"Malformed quantifier upper bound at position {start_max}")
+            raise RegexSyntaxError(
+                f"Malformed quantifier upper bound at position {start_max}"
+            )
         max_rep = int(self.s[start_max : self.pos - 1])
         if max_rep < min_rep:
             raise RegexSyntaxError(f"Quantifier max {max_rep} < min {min_rep}")
@@ -726,7 +768,9 @@ class _BricsParser:
         if self._match("["):
             negated = self._match("^")
             if self._peek() is None or self._peek() == "]":
-                raise RegexSyntaxError(f"Empty or unclosed character class at position {self.pos}")
+                raise RegexSyntaxError(
+                    f"Empty or unclosed character class at position {self.pos}"
+                )
             ranges: list[tuple[int, int]] = []
             while self._peek() is not None and self._peek() != "]":
                 c1 = self._parse_cc_char()
@@ -739,7 +783,9 @@ class _BricsParser:
                     else:
                         c2 = self._parse_cc_char()
                         if c1 > c2:
-                            raise RegexSyntaxError(f"Invalid character range {chr(c1)}-{chr(c2)}")
+                            raise RegexSyntaxError(
+                                f"Invalid character range {chr(c1)}-{chr(c2)}"
+                            )
                         ranges.append((c1, c2))
                 else:
                     ranges.append((c1, c1))

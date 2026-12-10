@@ -118,12 +118,24 @@ PAPER_REFERENCE = {
 METHOD_ORDER = ["M1_ntp", "M2_ntp_longer", "M3_jepa_3seq", "M4_jepa_packed"]
 
 PAIRWISE_COMPARISONS = [
-    ("M3_jepa_3seq", "M4_jepa_packed", "3-Seq JEPA (B0) vs. 2-Seq Packed JEPA (B1) [Packing Gap]"),
+    (
+        "M3_jepa_3seq",
+        "M4_jepa_packed",
+        "3-Seq JEPA (B0) vs. 2-Seq Packed JEPA (B1) [Packing Gap]",
+    ),
     ("M3_jepa_3seq", "M1_ntp", "3-Seq JEPA (B0) vs. 4-Epoch NTP"),
-    ("M3_jepa_3seq", "M2_ntp_longer", "3-Seq JEPA (B0) vs. Time-Matched NTP (73.4 min)"),
+    (
+        "M3_jepa_3seq",
+        "M2_ntp_longer",
+        "3-Seq JEPA (B0) vs. Time-Matched NTP (73.4 min)",
+    ),
     ("M4_jepa_packed", "M1_ntp", "2-Seq Packed JEPA (B1) vs. 4-Epoch NTP"),
     ("M4_jepa_packed", "M2_ntp_longer", "2-Seq Packed JEPA (B1) vs. Time-Matched NTP"),
-    ("M1_ntp", "M2_ntp_longer", "4-Epoch NTP vs. Time-Matched NTP [Prolonged NTP Drift]"),
+    (
+        "M1_ntp",
+        "M2_ntp_longer",
+        "4-Epoch NTP vs. Time-Matched NTP [Prolonged NTP Drift]",
+    ),
 ]
 
 
@@ -256,7 +268,9 @@ def compute_mcnemar(
     }
 
 
-def holm_bonferroni(results: list[dict], key: str = "exact_mcnemar_p_two_sided") -> None:
+def holm_bonferroni(
+    results: list[dict], key: str = "exact_mcnemar_p_two_sided"
+) -> None:
     """Add Holm-Bonferroni family-wise adjusted p-values in place."""
     m = len(results)
     order = sorted(range(m), key=lambda idx: results[idx][key])
@@ -310,7 +324,11 @@ def load_and_verify_predictions() -> tuple[list[str], dict[str, list[dict]], dic
         assert s_jsonl == case["original_predictions_sha256"], f"{m} JSONL SHA mismatch"
         assert s_json == case["json_array_sha256"], f"{m} JSON SHA mismatch"
 
-        recs = [json.loads(line) for line in p_jsonl.read_text().splitlines() if line.strip()]
+        recs = [
+            json.loads(line)
+            for line in p_jsonl.read_text().splitlines()
+            if line.strip()
+        ]
         assert len(recs) == 2000
         for idx, rec in enumerate(recs):
             assert rec["index"] == idx, f"{m}: misaligned index at {idx}"
@@ -319,7 +337,9 @@ def load_and_verify_predictions() -> tuple[list[str], dict[str, list[dict]], dic
                 f"{m}: exact-match boolean mismatch at {idx}"
             )
         em_correct = sum(1 for r in recs if r["correct"])
-        assert em_correct == case["correct"], f"{m}: count {em_correct} != {case['correct']}"
+        assert em_correct == case["correct"], (
+            f"{m}: count {em_correct} != {case['correct']}"
+        )
         records_by_method[m] = recs
         verification_summary[m] = {
             "sha256_jsonl_verified": True,
@@ -328,15 +348,21 @@ def load_and_verify_predictions() -> tuple[list[str], dict[str, list[dict]], dic
             "exact_match_correct": em_correct,
             "exact_match_pct": round(100.0 * em_correct / len(recs), 4),
             "total_eval_gen_seconds": round(sum(r["seconds"] for r in recs), 2),
-            "mean_eval_gen_ms": round(1000.0 * sum(r["seconds"] for r in recs) / len(recs), 2),
+            "mean_eval_gen_ms": round(
+                1000.0 * sum(r["seconds"] for r in recs) / len(recs), 2
+            ),
         }
 
-    return targets, records_by_method, {
-        "test_file": "upstream/datasets/synth_test.jsonl",
-        "test_sha256": test_sha,
-        "test_sha256_verified": True,
-        "methods": verification_summary,
-    }
+    return (
+        targets,
+        records_by_method,
+        {
+            "test_file": "upstream/datasets/synth_test.jsonl",
+            "test_sha256": test_sha,
+            "test_sha256_verified": True,
+            "methods": verification_summary,
+        },
+    )
 
 
 def run_dfa_evaluation(
@@ -362,7 +388,9 @@ def run_dfa_evaluation(
 
     dfa_correct_vecs: dict[str, list[bool]] = {}
     dfa_summary_by_method: dict[str, dict] = {"target_corpus_features": target_features}
-    per_item_rows: list[dict] = [{"index": i, "target": targets[i]} for i in range(len(targets))]
+    per_item_rows: list[dict] = [
+        {"index": i, "target": targets[i]} for i in range(len(targets))
+    ]
 
     for m in METHOD_ORDER:
         recs = records_by_method[m]
@@ -414,11 +442,15 @@ def run_dfa_evaluation(
                 parseable_count += 1
                 per_item_rows[i][f"{m}_parseable"] = 1
 
-                eq_delim, witness = equivalent_with_witness(p_dfa_delim, target_dfas_delim[i])
+                eq_delim, witness = equivalent_with_witness(
+                    p_dfa_delim, target_dfas_delim[i]
+                )
                 eq_raw, _ = equivalent_with_witness(p_dfa_raw, target_dfas_raw[i])
                 if not eq_delim:
                     assert witness is not None
-                    assert p_dfa_delim.accepts(witness) != target_dfas_delim[i].accepts(witness)
+                    assert p_dfa_delim.accepts(witness) != target_dfas_delim[i].accepts(
+                        witness
+                    )
                 dfa_vec_delim.append(eq_delim)
                 dfa_vec_raw.append(eq_raw)
                 per_item_rows[i][f"{m}_dfa"] = int(eq_delim)
@@ -435,7 +467,9 @@ def run_dfa_evaluation(
                 dfa_vec_raw.append(False)
                 per_item_rows[i][f"{m}_parseable"] = 0
                 per_item_rows[i][f"{m}_dfa"] = 0
-                syntax_errors.append({"index": i, "prediction": pred, "error": str(exc)})
+                syntax_errors.append(
+                    {"index": i, "prediction": pred, "error": str(exc)}
+                )
             except RegexComplexityError:
                 complexity_errors += 1
                 dfa_vec_delim.append(False)
@@ -461,7 +495,9 @@ def run_dfa_evaluation(
             "dfa_equiv_count": dfa_cnt,
             "dfa_equiv_pct": round(100.0 * dfa_cnt / len(recs), 2),
             "dfa_equiv_wilson95_pct": [round(dfa_ci[0], 2), round(dfa_ci[1], 2)],
-            "dfa_equiv_among_parseable_pct": round(100.0 * dfa_cnt / parseable_count, 2),
+            "dfa_equiv_among_parseable_pct": round(
+                100.0 * dfa_cnt / parseable_count, 2
+            ),
             "non_em_but_dfa_equiv_count": dfa_cnt - em_cnt,
             "dfa_minus_em_gain_pp": round(100.0 * (dfa_cnt - em_cnt) / len(recs), 2),
             "parseable_count": parseable_count,
@@ -474,7 +510,9 @@ def run_dfa_evaluation(
             "extended_ops_em_pct": round(100.0 * em_on_ext / ext_total, 2),
             "extended_ops_dfa_pct": round(100.0 * dfa_on_ext / ext_total, 2),
             "surface_termination_artifact_examples": any_artifact_count,
-            "surface_termination_artifact_pct": round(100.0 * any_artifact_count / len(recs), 2),
+            "surface_termination_artifact_pct": round(
+                100.0 * any_artifact_count / len(recs), 2
+            ),
             "artifact_breakdown": dict(artifact_counter),
             "sample_syntax_errors": syntax_errors[:6],
             "sample_non_em_semantic_matches": semantic_non_em_examples[:8],
@@ -558,10 +596,14 @@ def make_figures(
     )
 
     mcnemar_m3_m4_em = next(
-        r for r in em_mcnemar if r["method_a"] == "M3_jepa_3seq" and r["method_b"] == "M4_jepa_packed"
+        r
+        for r in em_mcnemar
+        if r["method_a"] == "M3_jepa_3seq" and r["method_b"] == "M4_jepa_packed"
     )
     mcnemar_m3_m4_dfa = next(
-        r for r in dfa_mcnemar if r["method_a"] == "M3_jepa_3seq" and r["method_b"] == "M4_jepa_packed"
+        r
+        for r in dfa_mcnemar
+        if r["method_a"] == "M3_jepa_3seq" and r["method_b"] == "M4_jepa_packed"
     )
 
     saved_paths: list[str] = []
@@ -608,7 +650,13 @@ def make_figures(
         xy=(71.8, 49.82),
         xytext=(27.2, 52.32),
         arrowprops=dict(
-            arrowstyle="->", color="#0072B2", lw=1.5, ls="--", alpha=0.7, shrinkA=4, shrinkB=4
+            arrowstyle="->",
+            color="#0072B2",
+            lw=1.5,
+            ls="--",
+            alpha=0.7,
+            shrinkA=4,
+            shrinkB=4,
         ),
         zorder=3,
     )
@@ -620,7 +668,9 @@ def make_figures(
         color="#0b4f78",
         ha="center",
         va="bottom",
-        bbox=dict(boxstyle="round,pad=0.26", facecolor="#f4f9fd", edgecolor="#b8d8ee", lw=0.75),
+        bbox=dict(
+            boxstyle="round,pad=0.26", facecolor="#f4f9fd", edgecolor="#b8d8ee", lw=0.75
+        ),
     )
 
     # 2) M3 -> M4 (official 2-sequence packing)
@@ -629,7 +679,13 @@ def make_figures(
         xy=(56.7, 69.52),
         xytext=(71.8, 70.18),
         arrowprops=dict(
-            arrowstyle="->", color="#009E73", lw=1.9, ls="-", alpha=0.88, shrinkA=4, shrinkB=4
+            arrowstyle="->",
+            color="#009E73",
+            lw=1.9,
+            ls="-",
+            alpha=0.88,
+            shrinkA=4,
+            shrinkB=4,
         ),
         zorder=3,
     )
@@ -643,7 +699,9 @@ def make_figures(
         color="#065f46",
         ha="center",
         va="bottom",
-        bbox=dict(boxstyle="round,pad=0.28", facecolor="#f0fdf7", edgecolor="#86efac", lw=0.8),
+        bbox=dict(
+            boxstyle="round,pad=0.28", facecolor="#f0fdf7", edgecolor="#86efac", lw=0.8
+        ),
     )
 
     label_positions = {
@@ -689,18 +747,29 @@ def make_figures(
 
     ax1.set_xlim(18, 86)
     ax1.set_ylim(41.5, 81.8)
-    ax1.set_xlabel("Training Wall-Clock Time Excl. Checkpoint Writes (minutes)", fontsize=10.5)
+    ax1.set_xlabel(
+        "Training Wall-Clock Time Excl. Checkpoint Writes (minutes)", fontsize=10.5
+    )
     ax1.set_ylabel("Official Exact Match Accuracy (%)", fontsize=10.5)
-    ax1.set_title("(a) Accuracy vs. Training Wall-Clock Time", fontsize=11.5, fontweight="bold", pad=10)
+    ax1.set_title(
+        "(a) Accuracy vs. Training Wall-Clock Time",
+        fontsize=11.5,
+        fontweight="bold",
+        pad=10,
+    )
     ax1.grid(True)
-    ax1.legend(loc="upper left", fontsize=8.3, frameon=True, facecolor="white", framealpha=0.94)
+    ax1.legend(
+        loc="upper left", fontsize=8.3, frameon=True, facecolor="white", framealpha=0.94
+    )
 
     # Panel B: Peak GPU Memory & Per-Update Cost Breakdown
     x_pos = np.arange(len(METHOD_ORDER))
     bar_w = 0.36
     alloc_vals = [FROZEN_METADATA[m]["peak_alloc_gib"] for m in METHOD_ORDER]
     res_vals = [
-        FROZEN_METADATA[m]["peak_reserved_gib"] if FROZEN_METADATA[m]["peak_reserved_gib"] is not None else 0.0
+        FROZEN_METADATA[m]["peak_reserved_gib"]
+        if FROZEN_METADATA[m]["peak_reserved_gib"] is not None
+        else 0.0
         for m in METHOD_ORDER
     ]
     colors = [FROZEN_METADATA[m]["color"] for m in METHOD_ORDER]
@@ -771,7 +840,9 @@ def make_figures(
     ax2.set_xticklabels(short_xticks, fontsize=8.6)
     ax2.set_ylim(0, 23.0)
     ax2.set_ylabel("Peak GPU Memory on A100-40GB (GiB)", fontsize=10.5)
-    ax2.set_title("(b) Peak GPU Memory Footprint", fontsize=11.5, fontweight="bold", pad=10)
+    ax2.set_title(
+        "(b) Peak GPU Memory Footprint", fontsize=11.5, fontweight="bold", pad=10
+    )
     ax2.grid(True, axis="y")
     ax2.legend(loc="upper left", fontsize=8.5, frameon=True, facecolor="white")
 
@@ -809,10 +880,24 @@ def make_figures(
     w = 0.35
     em_vals = [dfa_summary[m]["exact_match_pct"] for m in METHOD_ORDER]
     dfa_vals = [dfa_summary[m]["dfa_equiv_pct"] for m in METHOD_ORDER]
-    em_err_lo = [dfa_summary[m]["exact_match_pct"] - dfa_summary[m]["exact_match_wilson95_pct"][0] for m in METHOD_ORDER]
-    em_err_hi = [dfa_summary[m]["exact_match_wilson95_pct"][1] - dfa_summary[m]["exact_match_pct"] for m in METHOD_ORDER]
-    dfa_err_lo = [dfa_summary[m]["dfa_equiv_pct"] - dfa_summary[m]["dfa_equiv_wilson95_pct"][0] for m in METHOD_ORDER]
-    dfa_err_hi = [dfa_summary[m]["dfa_equiv_wilson95_pct"][1] - dfa_summary[m]["dfa_equiv_pct"] for m in METHOD_ORDER]
+    em_err_lo = [
+        dfa_summary[m]["exact_match_pct"]
+        - dfa_summary[m]["exact_match_wilson95_pct"][0]
+        for m in METHOD_ORDER
+    ]
+    em_err_hi = [
+        dfa_summary[m]["exact_match_wilson95_pct"][1]
+        - dfa_summary[m]["exact_match_pct"]
+        for m in METHOD_ORDER
+    ]
+    dfa_err_lo = [
+        dfa_summary[m]["dfa_equiv_pct"] - dfa_summary[m]["dfa_equiv_wilson95_pct"][0]
+        for m in METHOD_ORDER
+    ]
+    dfa_err_hi = [
+        dfa_summary[m]["dfa_equiv_wilson95_pct"][1] - dfa_summary[m]["dfa_equiv_pct"]
+        for m in METHOD_ORDER
+    ]
 
     b1 = ax_l.bar(
         x - w / 2,
@@ -873,7 +958,12 @@ def make_figures(
     )
     ax_l.set_ylim(38, 101)
     ax_l.set_ylabel("Test Accuracy on 2,000 Examples (%)", fontsize=10.5)
-    ax_l.set_title("(a) Syntactic Exact Match vs. Semantic DFA Equivalence", fontsize=11.3, fontweight="bold", pad=10)
+    ax_l.set_title(
+        "(a) Syntactic Exact Match vs. Semantic DFA Equivalence",
+        fontsize=11.3,
+        fontweight="bold",
+        pad=10,
+    )
     ax_l.grid(True, axis="y")
     ax_l.legend(loc="upper left", fontsize=8.5, frameon=True, facecolor="white")
 
@@ -944,8 +1034,15 @@ def make_figures(
     ax_r.set_yticks(y_idx)
     ax_r.set_yticklabels([p[2] for p in pair_Order], fontsize=8.6)
     ax_r.set_xlim(-4.5, 35.5)
-    ax_r.set_xlabel("Paired Accuracy Difference (percentage points, 95% CI)", fontsize=10.2)
-    ax_r.set_title("(b) Paired McNemar Differences & 95% CIs", fontsize=11.3, fontweight="bold", pad=10)
+    ax_r.set_xlabel(
+        "Paired Accuracy Difference (percentage points, 95% CI)", fontsize=10.2
+    )
+    ax_r.set_title(
+        "(b) Paired McNemar Differences & 95% CIs",
+        fontsize=11.3,
+        fontweight="bold",
+        pad=10,
+    )
     ax_r.grid(True, axis="x")
     ax_r.legend(loc="lower right", fontsize=8.3, frameon=True, facecolor="white")
 
@@ -983,9 +1080,13 @@ def main() -> None:
     targets, records_by_method, integrity = load_and_verify_predictions()
 
     print("[2/4] Running extended-regex minimal-DFA semantic equivalence evaluation...")
-    dfa_vecs, dfa_summary, per_item_rows = run_dfa_evaluation(targets, records_by_method)
+    dfa_vecs, dfa_summary, per_item_rows = run_dfa_evaluation(
+        targets, records_by_method
+    )
 
-    print("[3/4] Computing exact paired McNemar tests (Exact Match & DFA Equivalence)...")
+    print(
+        "[3/4] Computing exact paired McNemar tests (Exact Match & DFA Equivalence)..."
+    )
     em_vecs = {
         m: [bool(r["correct"]) for r in records_by_method[m]] for m in METHOD_ORDER
     }

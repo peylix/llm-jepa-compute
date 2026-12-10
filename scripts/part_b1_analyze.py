@@ -80,20 +80,35 @@ def classify_gpu_event(cat: str, name: str) -> str:
         return "optimizer_and_grad_clip"
     if "softmax" in low or "nll" in low or "cross_entropy" in low or "cosine" in low:
         return "loss_kernels"
-    if any(k in low for k in ("reduce", "norm", "silu", "elementwise", "vectorized", "unrolled")):
+    if any(
+        k in low
+        for k in ("reduce", "norm", "silu", "elementwise", "vectorized", "unrolled")
+    ):
         return "pointwise_norm_act_copy"
     return "other_gpu_kernel"
 
 
-def parse_exact_trace_kernels(trace_path: Path, trace_micro_steps: int, grad_accum: int) -> dict | None:
+def parse_exact_trace_kernels(
+    trace_path: Path, trace_micro_steps: int, grad_accum: int
+) -> dict | None:
     """Parse non-overlapping GPU kernel/memcpy/memset events from Chrome trace (.json.gz)."""
     if not trace_path.exists():
         return None
     tr = json.load(gzip.open(trace_path))
     evs = tr["traceEvents"]
-    opt_ann = [e for e in evs if e.get("cat") == "user_annotation" and e.get("name") == "partb::optimizer_step"]
+    opt_ann = [
+        e
+        for e in evs
+        if e.get("cat") == "user_annotation"
+        and e.get("name") == "partb::optimizer_step"
+    ]
     opt_ts = opt_ann[0]["ts"] if opt_ann else float("inf")
-    gpu_opt_ann = [e for e in evs if e.get("cat") == "gpu_user_annotation" and e.get("name") == "partb::optimizer_step"]
+    gpu_opt_ann = [
+        e
+        for e in evs
+        if e.get("cat") == "gpu_user_annotation"
+        and e.get("name") == "partb::optimizer_step"
+    ]
     gpu_opt_ts = min((e["ts"] for e in gpu_opt_ann), default=opt_ts)
 
     micro_cats: dict[str, float] = defaultdict(float)
@@ -165,7 +180,10 @@ def extract_additive_step_components_s(
 
     if trace_k is not None:
         # Exact non-overlapping lm_head total GPU GEMM + loss kernels minus forward portions
-        lm_head_tot_s = (trace_k["ms"].get("lm_head_gemm_align1", 0.0) + trace_k["ms"].get("loss_kernels", 0.0)) / 1000.0
+        lm_head_tot_s = (
+            trace_k["ms"].get("lm_head_gemm_align1", 0.0)
+            + trace_k["ms"].get("loss_kernels", 0.0)
+        ) / 1000.0
         bwd_head_loss_s = max(0.0, lm_head_tot_s - fwd_head_loss_s)
         opt_s = trace_k["ms"].get("optimizer_and_grad_clip", 47.5) / 1000.0
     else:
@@ -275,16 +293,27 @@ def main() -> None:
     ax1.set_xticklabels([LABELS[k] for k in LAYOUTS], fontsize=8.6)
     ax1.set_ylim(0, max(means) * 1.25)
     ax1.set_ylabel("Unprofiled Full Update Latency (seconds)", fontsize=10.2)
-    ax1.set_title("(a) End-to-End Update Latency & Memory", fontsize=11.0, fontweight="bold", pad=10)
+    ax1.set_title(
+        "(a) End-to-End Update Latency & Memory",
+        fontsize=11.0,
+        fontweight="bold",
+        pad=10,
+    )
     ax1.grid(True, axis="y")
 
     # Parse exact non-overlapping CUDA kernels from Chrome traces (eliminates aten::/kernel double counting)
     trace_kernels = {}
     for k in LAYOUTS:
         t_rel = data.get("chrome_traces", {}).get(k, "")
-        t_path = (REPO_ROOT / t_rel) if t_rel and not Path(t_rel).is_absolute() else Path(t_rel)
+        t_path = (
+            (REPO_ROOT / t_rel)
+            if t_rel and not Path(t_rel).is_absolute()
+            else Path(t_rel)
+        )
         trace_kernels[k] = parse_exact_trace_kernels(
-            t_path, data["settings"]["trace_micro_steps"], data["settings"]["grad_accum"]
+            t_path,
+            data["settings"]["trace_micro_steps"],
+            data["settings"]["grad_accum"],
         )
 
     # Panel (b): Additive Per-Update Component Attribution
@@ -345,19 +374,28 @@ def main() -> None:
             "categories_ms": {cat: round(val, 2) for cat, val in tms.items()},
             "categories_pct_of_active_gpu": tk["pct"],
             "categories_pct_of_unprofiled_wall": {
-                cat: round(100.0 * (val / 1000.0) / wall_s, 2) for cat, val in tms.items()
+                cat: round(100.0 * (val / 1000.0) / wall_s, 2)
+                for cat, val in tms.items()
             },
             "report_table_grouped_ms": {
-                "backbone_gemm_proj_mlp_ms": round(tms.get("backbone_gemm_proj_mlp", 0.0), 2),
-                "pointwise_norm_act_copy_ms": round(tms.get("pointwise_norm_act_copy", 0.0), 2),
+                "backbone_gemm_proj_mlp_ms": round(
+                    tms.get("backbone_gemm_proj_mlp", 0.0), 2
+                ),
+                "pointwise_norm_act_copy_ms": round(
+                    tms.get("pointwise_norm_act_copy", 0.0), 2
+                ),
                 "lm_head_gemm_align1_ms": round(tms.get("lm_head_gemm_align1", 0.0), 2),
-                "sdpa_attention_kernel_ms": round(tms.get("sdpa_attention_kernel", 0.0), 2),
+                "sdpa_attention_kernel_ms": round(
+                    tms.get("sdpa_attention_kernel", 0.0), 2
+                ),
                 "loss_kernels_ms": round(tms.get("loss_kernels", 0.0), 2),
                 "memcpy_plus_memset_ms": round(
                     tms.get("memcpy_h2d_d2h_d2d", 0.0) + tms.get("memset", 0.0), 2
                 ),
                 "other_plus_optimizer_grad_clip_ms": round(
-                    tms.get("other_gpu_kernel", 0.0) + tms.get("optimizer_and_grad_clip", 0.0), 2
+                    tms.get("other_gpu_kernel", 0.0)
+                    + tms.get("optimizer_and_grad_clip", 0.0),
+                    2,
                 ),
                 "memcpy_memset_optimizer_other_combined_ms": round(
                     tms.get("memcpy_h2d_d2h_d2d", 0.0)
@@ -399,7 +437,9 @@ def main() -> None:
                     ha="center",
                     va="center",
                     fontsize=7.6,
-                    color="white" if cname != "Host / Mask & Pack / Sync Gap" else "#111827",
+                    color="white"
+                    if cname != "Host / Mask & Pack / Sync Gap"
+                    else "#111827",
                     fontweight="bold",
                 )
         bottoms += vals
@@ -408,7 +448,12 @@ def main() -> None:
     ax2.set_xticklabels([LABELS[k] for k in LAYOUTS], fontsize=8.6)
     ax2.set_ylim(0, max(means) * 1.36)
     ax2.set_ylabel("Decomposed Wall Time per Full Update (seconds)", fontsize=10.2)
-    ax2.set_title("(b) Per-Update Phase & Module Breakdown", fontsize=11.0, fontweight="bold", pad=10)
+    ax2.set_title(
+        "(b) Per-Update Phase & Module Breakdown",
+        fontsize=11.0,
+        fontweight="bold",
+        pad=10,
+    )
     ax2.grid(True, axis="y")
     ax2.legend(loc="upper left", fontsize=7.4, frameon=True, facecolor="white", ncol=2)
 
@@ -429,9 +474,13 @@ def main() -> None:
             tk = trace_kernels.get(lay)
             if tk is not None:
                 if kkey == "memcpy_h2d_d2h_d2d":
-                    val = tk["pct"].get("memcpy_h2d_d2h_d2d", 0.0) + tk["pct"].get("memset", 0.0)
+                    val = tk["pct"].get("memcpy_h2d_d2h_d2d", 0.0) + tk["pct"].get(
+                        "memset", 0.0
+                    )
                 elif kkey == "other_gpu_kernel":
-                    val = tk["pct"].get("other_gpu_kernel", 0.0) + tk["pct"].get("optimizer_and_grad_clip", 0.0)
+                    val = tk["pct"].get("other_gpu_kernel", 0.0) + tk["pct"].get(
+                        "optimizer_and_grad_clip", 0.0
+                    )
                 else:
                     val = tk["pct"].get(kkey, 0.0)
             else:
@@ -458,7 +507,9 @@ def main() -> None:
                     ha="center",
                     va="center",
                     fontsize=7.8,
-                    color="white" if kkey not in ("memcpy_h2d_d2h_d2d", "other_gpu_kernel") else "#111827",
+                    color="white"
+                    if kkey not in ("memcpy_h2d_d2h_d2d", "other_gpu_kernel")
+                    else "#111827",
                     fontweight="bold",
                 )
         k_bottoms += pcts
@@ -467,9 +518,16 @@ def main() -> None:
     ax3.set_xticklabels([LABELS[k] for k in LAYOUTS], fontsize=8.6)
     ax3.set_ylim(0, 125)
     ax3.set_ylabel("Share of Exact CUDA Kernel Time (%)", fontsize=10.2)
-    ax3.set_title("(c) Exact GPU Kernel Share (Zero Double-Count)", fontsize=11.0, fontweight="bold", pad=10)
+    ax3.set_title(
+        "(c) Exact GPU Kernel Share (Zero Double-Count)",
+        fontsize=11.0,
+        fontweight="bold",
+        pad=10,
+    )
     ax3.grid(True, axis="y")
-    ax3.legend(loc="upper center", fontsize=7.2, frameon=True, facecolor="white", ncol=2)
+    ax3.legend(
+        loc="upper center", fontsize=7.2, frameon=True, facecolor="white", ncol=2
+    )
 
     gpu_label = (
         data["run_info"]["gpu"]["name"]
@@ -563,7 +621,12 @@ def main() -> None:
     ax_a.set_xticklabels([vl for _, vl in views], fontsize=8.8)
     ax_a.set_ylim(0, pad_cap * 1.15)
     ax_a.set_ylabel("Sequence Length (tokens)", fontsize=10.3)
-    ax_a.set_title("(a) NL-RX-SYNTH Token Lengths vs. Fixed 512 Cap", fontsize=11.2, fontweight="bold", pad=10)
+    ax_a.set_title(
+        "(a) NL-RX-SYNTH Token Lengths vs. Fixed 512 Cap",
+        fontsize=11.2,
+        fontweight="bold",
+        pad=10,
+    )
     ax_a.grid(True, axis="y")
     ax_a.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="white")
 
@@ -621,7 +684,12 @@ def main() -> None:
     ax_b.set_xticklabels([LABELS[k] for k in LAYOUTS], fontsize=8.6)
     ax_b.set_ylim(0, max(pad_tps) * 1.34)
     ax_b.set_ylabel("Throughput (thousand tokens / second)", fontsize=10.3)
-    ax_b.set_title("(b) Padded vs. Effective Throughput & Dual MFU / HFU", fontsize=11.2, fontweight="bold", pad=10)
+    ax_b.set_title(
+        "(b) Padded vs. Effective Throughput & Dual MFU / HFU",
+        fontsize=11.2,
+        fontweight="bold",
+        pad=10,
+    )
     ax_b.grid(True, axis="y")
     ax_b.legend(loc="upper left", fontsize=8.3, frameon=True, facecolor="white")
 

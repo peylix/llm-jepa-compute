@@ -51,10 +51,38 @@ FIG_DIR = OUT_DIR / "figures"
 
 # Historical Part A timing/memory metadata from progress.md & STAGE1_REPORT.zh-CN.md
 PART_A_META = {
-    "M1_ntp": {"train_min": 25.55, "peak_alloc_gib": 12.32, "peak_res_gib": 15.47, "mean_s": 512.0, "seed": 82, "date": "18 Oct 2026"},
-    "M2_ntp_longer": {"train_min": 73.40, "peak_alloc_gib": 12.32, "peak_res_gib": 15.47, "mean_s": 512.0, "seed": 82, "date": "18 Oct 2026"},
-    "M3_jepa_3seq": {"train_min": 73.39, "peak_alloc_gib": 18.54, "peak_res_gib": 19.84, "mean_s": 512.0, "seed": 82, "date": "18 Oct 2026"},
-    "M4_jepa_packed": {"train_min": 55.18, "peak_alloc_gib": 15.44, "peak_res_gib": 17.90, "mean_s": 512.0, "seed": 82, "date": "21 Oct 2026"},
+    "M1_ntp": {
+        "train_min": 25.55,
+        "peak_alloc_gib": 12.32,
+        "peak_res_gib": 15.47,
+        "mean_s": 512.0,
+        "seed": 82,
+        "date": "18 Oct 2026",
+    },
+    "M2_ntp_longer": {
+        "train_min": 73.40,
+        "peak_alloc_gib": 12.32,
+        "peak_res_gib": 15.47,
+        "mean_s": 512.0,
+        "seed": 82,
+        "date": "18 Oct 2026",
+    },
+    "M3_jepa_3seq": {
+        "train_min": 73.39,
+        "peak_alloc_gib": 18.54,
+        "peak_res_gib": 19.84,
+        "mean_s": 512.0,
+        "seed": 82,
+        "date": "18 Oct 2026",
+    },
+    "M4_jepa_packed": {
+        "train_min": 55.18,
+        "peak_alloc_gib": 15.44,
+        "peak_res_gib": 17.90,
+        "mean_s": 512.0,
+        "seed": 82,
+        "date": "21 Oct 2026",
+    },
 }
 
 B2_RUNS = {
@@ -115,7 +143,10 @@ def wilson_ci(k: int, n: int, z: float = 1.959963984540054) -> list[float]:
     denom = 1.0 + z * z / n
     center = (p + z * z / (2.0 * n)) / denom
     half = z * math.sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n) / denom
-    return [round(100.0 * max(0.0, center - half), 2), round(100.0 * min(1.0, center + half), 2)]
+    return [
+        round(100.0 * max(0.0, center - half), 2),
+        round(100.0 * min(1.0, center + half), 2),
+    ]
 
 
 def paired_mcnemar(a: list[bool], b: list[bool]) -> dict[str, Any]:
@@ -209,24 +240,127 @@ def plot_fig1_pareto(runs: dict[str, dict[str, Any]]) -> None:
 
     # Explicit data-coordinate label positions (tx, ty, ha) per panel: index 4 = EM, index 5 = DFA
     specs = [
-        ("M1_ntp", "M1 NTP (Oct)", "#7f7f7f", "o", (31.5, 55.2, "left"), (29.5, 82.5, "left")),
-        ("M2_ntp_longer", "M2 NTP 2.9× (Oct)", "#bcbd22", "s", (73.0, 55.5, "center"), (73.0, 81.8, "center")),
-        ("M3_jepa_3seq", "M3 JEPA 3-seq (Oct)", "#8c564b", "^", (73.0, 76.2, "center"), (74.0, 91.8, "center")),
-        ("M4_jepa_packed", "M4 JEPA B1 (Oct)", "#d62728", "D", (54.5, 75.5, "center"), (57.2, 91.8, "center")),
-        ("sameday_ntp", "NTP Unopt (Dec 3)", "#555555", "o", (31.5, 48.2, "left"), (29.5, 85.8, "left")),
-        ("sameday_jepa_packed", "JEPA B1 Unopt (Dec 3)", "#e31a1c", "D", (55.5, 48.8, "center"), (56.5, 83.2, "center")),
-        ("M1star_dec03", "M1* NTP (H2b ctrl)", "#17becf", "o", (16.0, 43.2, "center"), (18.5, 79.8, "center")),
-        ("B2_H2b_dec03", "H2b JEPA (Strict Win)", "#1f77b4", "*", (36.5, 70.8, "left"), (37.5, 88.3, "left")),
-        ("postgate_ntp_h1", "NTP H1 Trim", "#9edae5", "v", (-1.8, 54.0, "left"), (-1.8, 82.2, "left")),
-        ("postgate_jepa_h1", "JEPA H1 (Post-Gate)", "#2ca02c", "v", (-1.8, 60.2, "left"), (-1.8, 86.2, "left")),
-        ("postgate_jepa_h1_h2b", "JEPA H1+H2b", "#006400", "P", (-1.8, 70.5, "left"), (-1.8, 90.2, "left")),
-        ("eot_ntp_active", "NTP + EOT Sup.", "#9467bd", "X", (18.0, 89.8, "center"), (17.5, 92.3, "center")),
-        ("eot_jepa_h2b", "JEPA H2b + EOT Sup.", "#6a3d9a", "X", (38.5, 84.5, "left"), (36.8, 92.2, "center")),
+        (
+            "M1_ntp",
+            "M1 NTP (Oct)",
+            "#7f7f7f",
+            "o",
+            (31.5, 55.2, "left"),
+            (29.5, 82.5, "left"),
+        ),
+        (
+            "M2_ntp_longer",
+            "M2 NTP 2.9× (Oct)",
+            "#bcbd22",
+            "s",
+            (73.0, 55.5, "center"),
+            (73.0, 81.8, "center"),
+        ),
+        (
+            "M3_jepa_3seq",
+            "M3 JEPA 3-seq (Oct)",
+            "#8c564b",
+            "^",
+            (73.0, 76.2, "center"),
+            (74.0, 91.8, "center"),
+        ),
+        (
+            "M4_jepa_packed",
+            "M4 JEPA B1 (Oct)",
+            "#d62728",
+            "D",
+            (54.5, 75.5, "center"),
+            (57.2, 91.8, "center"),
+        ),
+        (
+            "sameday_ntp",
+            "NTP Unopt (Dec 3)",
+            "#555555",
+            "o",
+            (31.5, 48.2, "left"),
+            (29.5, 85.8, "left"),
+        ),
+        (
+            "sameday_jepa_packed",
+            "JEPA B1 Unopt (Dec 3)",
+            "#e31a1c",
+            "D",
+            (55.5, 48.8, "center"),
+            (56.5, 83.2, "center"),
+        ),
+        (
+            "M1star_dec03",
+            "M1* NTP (H2b ctrl)",
+            "#17becf",
+            "o",
+            (16.0, 43.2, "center"),
+            (18.5, 79.8, "center"),
+        ),
+        (
+            "B2_H2b_dec03",
+            "H2b JEPA (Strict Win)",
+            "#1f77b4",
+            "*",
+            (36.5, 70.8, "left"),
+            (37.5, 88.3, "left"),
+        ),
+        (
+            "postgate_ntp_h1",
+            "NTP H1 Trim",
+            "#9edae5",
+            "v",
+            (-1.8, 54.0, "left"),
+            (-1.8, 82.2, "left"),
+        ),
+        (
+            "postgate_jepa_h1",
+            "JEPA H1 (Post-Gate)",
+            "#2ca02c",
+            "v",
+            (-1.8, 60.2, "left"),
+            (-1.8, 86.2, "left"),
+        ),
+        (
+            "postgate_jepa_h1_h2b",
+            "JEPA H1+H2b",
+            "#006400",
+            "P",
+            (-1.8, 70.5, "left"),
+            (-1.8, 90.2, "left"),
+        ),
+        (
+            "eot_ntp_active",
+            "NTP + EOT Sup.",
+            "#9467bd",
+            "X",
+            (18.0, 89.8, "center"),
+            (17.5, 92.3, "center"),
+        ),
+        (
+            "eot_jepa_h2b",
+            "JEPA H2b + EOT Sup.",
+            "#6a3d9a",
+            "X",
+            (38.5, 84.5, "left"),
+            (36.8, 92.2, "center"),
+        ),
     ]
 
     for ax, metric_key, title, ylim, off_idx in [
-        (ax1, "em_pct", "A. Exact Match (EM) vs. 4-Epoch Training Time (Seed 82)", (41, 93), 4),
-        (ax2, "dfa_pct", "B. Extended Regex DFA Equivalence vs. Training Time (Seed 82)", (76.5, 93.8), 5),
+        (
+            ax1,
+            "em_pct",
+            "A. Exact Match (EM) vs. 4-Epoch Training Time (Seed 82)",
+            (41, 93),
+            4,
+        ),
+        (
+            ax2,
+            "dfa_pct",
+            "B. Extended Regex DFA Equivalence vs. Training Time (Seed 82)",
+            (76.5, 93.8),
+            5,
+        ),
     ]:
         for item in specs:
             key, lbl, col, mk = item[:4]
@@ -237,7 +371,16 @@ def plot_fig1_pareto(runs: dict[str, dict[str, Any]]) -> None:
             x = r["train_min"]
             y = r[metric_key]
             sz = 135 if mk == "*" else (95 if mk in ("X", "P") else 68)
-            ax.scatter(x, y, c=col, marker=mk, s=sz, edgecolors="#111111", linewidths=0.7, zorder=4)
+            ax.scatter(
+                x,
+                y,
+                c=col,
+                marker=mk,
+                s=sz,
+                edgecolors="#111111",
+                linewidths=0.7,
+                zorder=4,
+            )
             ax.annotate(
                 f"{lbl}\n({x:.1f}m, {y:.1f}%)",
                 xy=(x, y),
@@ -247,24 +390,44 @@ def plot_fig1_pareto(runs: dict[str, dict[str, Any]]) -> None:
                 va="center",
                 fontsize=7.2,
                 color="#1a1a1a",
-                bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#dddddd", lw=0.5, alpha=0.88),
-                arrowprops=dict(arrowstyle="-", color="#888888", lw=0.65, shrinkA=0, shrinkB=4),
+                bbox=dict(
+                    boxstyle="round,pad=0.18",
+                    facecolor="white",
+                    edgecolor="#dddddd",
+                    lw=0.5,
+                    alpha=0.88,
+                ),
+                arrowprops=dict(
+                    arrowstyle="-", color="#888888", lw=0.65, shrinkA=0, shrinkB=4
+                ),
                 zorder=6,
             )
 
         # Draw arrows showing key optimization trajectories
         if "sameday_jepa_packed" in runs and "B2_H2b_dec03" in runs:
             a, b = runs["sameday_jepa_packed"], runs["B2_H2b_dec03"]
-            ax.annotate("", xy=(b["train_min"], b[metric_key]), xytext=(a["train_min"], a[metric_key]),
-                        arrowprops=dict(arrowstyle="->", color="#1f77b4", lw=1.6, ls="--"))
+            ax.annotate(
+                "",
+                xy=(b["train_min"], b[metric_key]),
+                xytext=(a["train_min"], a[metric_key]),
+                arrowprops=dict(arrowstyle="->", color="#1f77b4", lw=1.6, ls="--"),
+            )
         if "B2_H2b_dec03" in runs and "postgate_jepa_h1_h2b" in runs:
             a, b = runs["B2_H2b_dec03"], runs["postgate_jepa_h1_h2b"]
-            ax.annotate("", xy=(b["train_min"], b[metric_key]), xytext=(a["train_min"], a[metric_key]),
-                        arrowprops=dict(arrowstyle="->", color="#2ca02c", lw=1.6, ls=":"))
+            ax.annotate(
+                "",
+                xy=(b["train_min"], b[metric_key]),
+                xytext=(a["train_min"], a[metric_key]),
+                arrowprops=dict(arrowstyle="->", color="#2ca02c", lw=1.6, ls=":"),
+            )
         if "M1star_dec03" in runs and "eot_ntp_active" in runs:
             a, b = runs["M1star_dec03"], runs["eot_ntp_active"]
-            ax.annotate("", xy=(b["train_min"], b[metric_key]), xytext=(a["train_min"], a[metric_key]),
-                        arrowprops=dict(arrowstyle="->", color="#9467bd", lw=1.8))
+            ax.annotate(
+                "",
+                xy=(b["train_min"], b[metric_key]),
+                xytext=(a["train_min"], a[metric_key]),
+                arrowprops=dict(arrowstyle="->", color="#9467bd", lw=1.8),
+            )
 
         ax.set_xlabel("4-Epoch Training Wall Time Excluding Saves (min, A100-40GB)")
         ax.set_ylabel("Accuracy on NL-RX-SYNTH Test Set (%, n = 2,000)")
@@ -308,7 +471,9 @@ def plot_fig2_eot(runs: dict[str, dict[str, Any]]) -> None:
     }
     order = [(k, lbl) for k, lbl in order if k in runs]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 4.6), gridspec_kw={"width_ratios": [1.55, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(13.6, 4.6), gridspec_kw={"width_ratios": [1.55, 1.0]}
+    )
     x = np.arange(len(order))
     w = 0.25
 
@@ -316,14 +481,46 @@ def plot_fig2_eot(runs: dict[str, dict[str, Any]]) -> None:
     dfa_v = [runs[k]["dfa_pct"] for k, _ in order]
     pref_v = [runs[k]["prefix_pct"] for k, _ in order]
 
-    b1 = ax1.bar(x - w, em_v, width=w, color="#1f77b4", edgecolor="#222", lw=0.6, label="Exact Match (EM)")
-    b2 = ax1.bar(x, dfa_v, width=w, color="#2ca02c", edgecolor="#222", lw=0.6, label="DFA Semantic Equiv.")
-    b3 = ax1.bar(x + w, pref_v, width=w, color="#ff7f0e", edgecolor="#222", lw=0.6, label="Prefix Match (startswith)")
+    b1 = ax1.bar(
+        x - w,
+        em_v,
+        width=w,
+        color="#1f77b4",
+        edgecolor="#222",
+        lw=0.6,
+        label="Exact Match (EM)",
+    )
+    b2 = ax1.bar(
+        x,
+        dfa_v,
+        width=w,
+        color="#2ca02c",
+        edgecolor="#222",
+        lw=0.6,
+        label="DFA Semantic Equiv.",
+    )
+    b3 = ax1.bar(
+        x + w,
+        pref_v,
+        width=w,
+        color="#ff7f0e",
+        edgecolor="#222",
+        lw=0.6,
+        label="Prefix Match (startswith)",
+    )
 
     for bars in (b1, b2, b3):
         for bar in bars:
             h = bar.get_height()
-            ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.8, f"{h:.1f}", ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+            ax1.text(
+                bar.get_x() + bar.get_width() / 2,
+                h + 0.8,
+                f"{h:.1f}",
+                ha="center",
+                va="bottom",
+                fontsize=7.0,
+                fontweight="bold",
+            )
 
     ax1.set_xticks(x)
     ax1.set_xticklabels([lbl for _, lbl in order], fontsize=7.8)
@@ -337,7 +534,15 @@ def plot_fig2_eot(runs: dict[str, dict[str, Any]]) -> None:
     cols = [col_map[k] for k, _ in order]
     bt = ax2.bar(x, tails, width=0.55, color=cols, edgecolor="#222", lw=0.7)
     for bar, val in zip(bt, tails):
-        ax2.text(bar.get_x() + bar.get_width() / 2, val + 12, f"{val}", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 12,
+            f"{val}",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+        )
     ax2.set_xticks(x)
     ax2.set_xticklabels([lbl for _, lbl in order], fontsize=7.4)
     ax2.set_ylabel("Examples with Correct Prefix + Extra Tail (out of 2,000)")
@@ -352,11 +557,15 @@ def plot_fig2_eot(runs: dict[str, dict[str, Any]]) -> None:
     )
     fig.tight_layout()
     for ext in ("png", "pdf"):
-        fig.savefig(FIG_DIR / f"fig2_eot_supervision_breakdown.{ext}", bbox_inches="tight")
+        fig.savefig(
+            FIG_DIR / f"fig2_eot_supervision_breakdown.{ext}", bbox_inches="tight"
+        )
     plt.close(fig)
 
 
-def plot_fig3_postgate_h1(bench: dict[str, Any], runs: dict[str, dict[str, Any]]) -> None:
+def plot_fig3_postgate_h1(
+    bench: dict[str, Any], runs: dict[str, dict[str, Any]]
+) -> None:
     setup_mpl()
     t = bench["gate3_unprofiled_timing"]
     m = bench["gate3_memory_footprint_gib"]
@@ -376,9 +585,20 @@ def plot_fig3_postgate_h1(bench: dict[str, Any], runs: dict[str, dict[str, Any]]
     stds = [t[k]["std_step_s"] for k, _, _ in order]
     colors = [c for _, _, c in order]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 4.6), gridspec_kw={"width_ratios": [1.35, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(
+        1, 2, figsize=(13.2, 4.6), gridspec_kw={"width_ratios": [1.35, 1.0]}
+    )
 
-    bars = ax1.bar(x, means, yerr=stds, capsize=3, color=colors, width=0.62, edgecolor="#222", lw=0.7)
+    bars = ax1.bar(
+        x,
+        means,
+        yerr=stds,
+        capsize=3,
+        color=colors,
+        width=0.62,
+        edgecolor="#222",
+        lw=0.7,
+    )
     ax1.set_xticks(x)
     ax1.set_xticklabels([lbl for _, lbl, _ in order], fontsize=7.8)
     ax1.set_ylabel("Full Optimizer Update Time (s, 32 micro-steps)")
@@ -387,8 +607,20 @@ def plot_fig3_postgate_h1(bench: dict[str, Any], runs: dict[str, dict[str, Any]]
     for bar, (k, _, _) in zip(bars, order):
         val = t[k]["mean_step_s"]
         red = t[k]["time_reduction_vs_b1_512_pct"]
-        tag = "B1 base" if k == "jepa_packed" else (f"-{red:.1f}%" if red > 0 else f"{red:+.1f}%")
-        ax1.text(bar.get_x() + bar.get_width() / 2, val + 0.28, f"{val:.2f}s\n({tag})", ha="center", va="bottom", fontsize=7.4, fontweight="bold")
+        tag = (
+            "B1 base"
+            if k == "jepa_packed"
+            else (f"-{red:.1f}%" if red > 0 else f"{red:+.1f}%")
+        )
+        ax1.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.28,
+            f"{val:.2f}s\n({tag})",
+            ha="center",
+            va="bottom",
+            fontsize=7.4,
+            fontweight="bold",
+        )
 
     # Right panel: Full 4-epoch EM & DFA comparing untrimmed vs trimmed (Seed 82, fixed date)
     acc_keys = [
@@ -405,12 +637,36 @@ def plot_fig3_postgate_h1(bench: dict[str, Any], runs: dict[str, dict[str, Any]]
     w2 = 0.35
     em2 = [runs[k]["em_pct"] for k, _ in acc_keys]
     dfa2 = [runs[k]["dfa_pct"] for k, _ in acc_keys]
-    be = ax2.bar(x2 - w2 / 2, em2, width=w2, color="#1f77b4", edgecolor="#222", lw=0.6, label="EM (%)")
-    bd = ax2.bar(x2 + w2 / 2, dfa2, width=w2, color="#2ca02c", edgecolor="#222", lw=0.6, label="DFA Equiv. (%)")
+    be = ax2.bar(
+        x2 - w2 / 2,
+        em2,
+        width=w2,
+        color="#1f77b4",
+        edgecolor="#222",
+        lw=0.6,
+        label="EM (%)",
+    )
+    bd = ax2.bar(
+        x2 + w2 / 2,
+        dfa2,
+        width=w2,
+        color="#2ca02c",
+        edgecolor="#222",
+        lw=0.6,
+        label="DFA Equiv. (%)",
+    )
     for bars_g in (be, bd):
         for bar in bars_g:
             h = bar.get_height()
-            ax2.text(bar.get_x() + bar.get_width() / 2, h + 0.7, f"{h:.1f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold")
+            ax2.text(
+                bar.get_x() + bar.get_width() / 2,
+                h + 0.7,
+                f"{h:.1f}",
+                ha="center",
+                va="bottom",
+                fontsize=7.2,
+                fontweight="bold",
+            )
     ax2.set_xticks(x2)
     ax2.set_xticklabels([lbl for _, lbl in acc_keys], fontsize=7.6)
     ax2.set_ylabel("Test Accuracy (%, n = 2,000, Seed 82)")
@@ -426,13 +682,23 @@ def plot_fig3_postgate_h1(bench: dict[str, Any], runs: dict[str, dict[str, Any]]
     )
     fig.tight_layout()
     for ext in ("png", "pdf"):
-        fig.savefig(FIG_DIR / f"fig3_postgate_h1_speed_and_accuracy.{ext}", bbox_inches="tight")
+        fig.savefig(
+            FIG_DIR / f"fig3_postgate_h1_speed_and_accuracy.{ext}", bbox_inches="tight"
+        )
     plt.close(fig)
 
 
 def plot_fig4_multiseed(runs: dict[str, dict[str, Any]]) -> None:
-    req = ["B2_H2b_dec03", "M1star_dec03", "seed23_jepa_h2b", "seed23_ntp_active",
-           "postgate_jepa_h1", "postgate_ntp_h1", "seed23_jepa_h1", "seed23_ntp_h1"]
+    req = [
+        "B2_H2b_dec03",
+        "M1star_dec03",
+        "seed23_jepa_h2b",
+        "seed23_ntp_active",
+        "postgate_jepa_h1",
+        "postgate_ntp_h1",
+        "seed23_jepa_h1",
+        "seed23_ntp_h1",
+    ]
     if not all(k in runs for k in req):
         return
     setup_mpl()
@@ -440,7 +706,14 @@ def plot_fig4_multiseed(runs: dict[str, dict[str, Any]]) -> None:
 
     pairs = []
     if "sameday_jepa_packed" in runs and "sameday_ntp" in runs:
-        pairs.append(("Unopt B1 vs NTP\n(Seed 82)", "sameday_jepa_packed", "sameday_ntp", "#7f7f7f"))
+        pairs.append(
+            (
+                "Unopt B1 vs NTP\n(Seed 82)",
+                "sameday_jepa_packed",
+                "sameday_ntp",
+                "#7f7f7f",
+            )
+        )
     pairs += [
         ("H2b vs M1*\n(Seed 82)", "B2_H2b_dec03", "M1star_dec03", "#1f77b4"),
         ("H2b vs M1*\n(Seed 23)", "seed23_jepa_h2b", "seed23_ntp_active", "#4e9af1"),
@@ -456,9 +729,15 @@ def plot_fig4_multiseed(runs: dict[str, dict[str, Any]]) -> None:
     ax1.axhline(0, color="#333", lw=0.8)
     for bar, (lbl, a, b, _), val in zip(b1, pairs, em_d):
         y, va = (val + 0.5, "bottom") if val >= 0 else (val - 0.5, "top")
-        ax1.text(bar.get_x() + bar.get_width() / 2, y,
-                 f"{val:+.2f} pp\n({runs[a]['em_pct']:.1f} vs {runs[b]['em_pct']:.1f})",
-                 ha="center", va=va, fontsize=7.8, fontweight="bold")
+        ax1.text(
+            bar.get_x() + bar.get_width() / 2,
+            y,
+            f"{val:+.2f} pp\n({runs[a]['em_pct']:.1f} vs {runs[b]['em_pct']:.1f})",
+            ha="center",
+            va=va,
+            fontsize=7.8,
+            fontweight="bold",
+        )
     ax1.set_xticks(x)
     ax1.set_xticklabels([p[0] for p in pairs], fontsize=8.5)
     ax1.set_ylabel("JEPA − NTP Exact Match Delta (pp)")
@@ -469,9 +748,15 @@ def plot_fig4_multiseed(runs: dict[str, dict[str, Any]]) -> None:
     ax2.axhline(0, color="#333", lw=0.8)
     for bar, (lbl, a, b, _), val in zip(b2, pairs, dfa_d):
         y, va = (val + 0.15, "bottom") if val >= 0 else (val - 0.18, "top")
-        ax2.text(bar.get_x() + bar.get_width() / 2, y,
-                 f"{val:+.2f} pp\n({runs[a]['dfa_pct']:.1f} vs {runs[b]['dfa_pct']:.1f})",
-                 ha="center", va=va, fontsize=7.8, fontweight="bold")
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            y,
+            f"{val:+.2f} pp\n({runs[a]['dfa_pct']:.1f} vs {runs[b]['dfa_pct']:.1f})",
+            ha="center",
+            va=va,
+            fontsize=7.8,
+            fontweight="bold",
+        )
     ax2.set_xticks(x)
     ax2.set_xticklabels([p[0] for p in pairs], fontsize=8.5)
     ax2.set_ylabel("JEPA − NTP DFA Equivalence Delta (pp)")
@@ -502,8 +787,15 @@ def main() -> None:
         p_path = PART_A_DIR / name / "predictions.jsonl"
         if p_path.exists():
             res = evaluate_predictions(load_jsonl(p_path))
-            flags[name] = {k: res.pop(k) for k in ("em_flags", "dfa_flags", "prefix_flags")}
-            runs[name] = {**meta, **res, "source": "Part A (historical)", "supervise_eot": False}
+            flags[name] = {
+                k: res.pop(k) for k in ("em_flags", "dfa_flags", "prefix_flags")
+            }
+            runs[name] = {
+                **meta,
+                **res,
+                "source": "Part A (historical)",
+                "supervise_eot": False,
+            }
 
     # 2. Load Part B-2 & follow-up runs
     for name, subdir in B2_RUNS.items():
@@ -525,7 +817,9 @@ def main() -> None:
             "eval_wall_s": summary["evaluation"]["eval_wall_s"],
             "total_gpu_hours": summary["gpu_time_ledger"]["total_gpu_hours"],
             "seed": summary["settings"]["seed"],
-            "fixed_date": summary["settings"].get("fixed_date", "03 Dec 2026 (implicit)"),
+            "fixed_date": summary["settings"].get(
+                "fixed_date", "03 Dec 2026 (implicit)"
+            ),
             "supervise_eot": bool(summary["settings"].get("supervise_eot", False)),
             "lbd": float(summary["settings"].get("lbd", 1.0)),
             **res,
@@ -575,19 +869,33 @@ def main() -> None:
             mcnemar[f"{a}_vs_{b}"] = {
                 "em": paired_mcnemar(flags[a]["em_flags"], flags[b]["em_flags"]),
                 "dfa": paired_mcnemar(flags[a]["dfa_flags"], flags[b]["dfa_flags"]),
-                "prefix": paired_mcnemar(flags[a]["prefix_flags"], flags[b]["prefix_flags"]),
+                "prefix": paired_mcnemar(
+                    flags[a]["prefix_flags"], flags[b]["prefix_flags"]
+                ),
             }
 
     bench_path = RESULTS_B2 / "part_b2_post_gate_h1_bench_results.json"
-    bench = json.loads(bench_path.read_text(encoding="utf-8")) if bench_path.exists() else None
-    demo_payload = json.loads(DEMO_RESULTS.read_text(encoding="utf-8")) if DEMO_RESULTS.exists() else None
+    bench = (
+        json.loads(bench_path.read_text(encoding="utf-8"))
+        if bench_path.exists()
+        else None
+    )
+    demo_payload = (
+        json.loads(DEMO_RESULTS.read_text(encoding="utf-8"))
+        if DEMO_RESULTS.exists()
+        else None
+    )
 
     out_payload = {
         "runs": runs,
         "paired_mcnemar": mcnemar,
         "postgate_bench_summary": bench.get("promotion_decision") if bench else None,
-        "postgate_bench_timing": bench.get("gate3_unprofiled_timing") if bench else None,
-        "postgate_bench_memory": bench.get("gate3_memory_footprint_gib") if bench else None,
+        "postgate_bench_timing": bench.get("gate3_unprofiled_timing")
+        if bench
+        else None,
+        "postgate_bench_memory": bench.get("gate3_memory_footprint_gib")
+        if bench
+        else None,
         "demo_short_bench_a100": demo_payload.get("results") if demo_payload else None,
     }
     out_json = OUT_DIR / "review_followup_summary.json"
@@ -602,7 +910,9 @@ def main() -> None:
 
     # Print readable console summary
     print("=== ALL EVALUATED RUNS ===")
-    print(f"{'Name':24s} | {'Seed':>4s} | {'EOT':>3s} | {'Time(m)':>7s} | {'GiB':>5s} | {'MeanS':>5s} | {'EM%':>6s} | {'DFA%':>6s} | {'Pref%':>6s} | {'Tail':>4s} | {'Syn%':>6s}")
+    print(
+        f"{'Name':24s} | {'Seed':>4s} | {'EOT':>3s} | {'Time(m)':>7s} | {'GiB':>5s} | {'MeanS':>5s} | {'EM%':>6s} | {'DFA%':>6s} | {'Pref%':>6s} | {'Tail':>4s} | {'Syn%':>6s}"
+    )
     print("-" * 106)
     for k, r in runs.items():
         print(

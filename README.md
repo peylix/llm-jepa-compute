@@ -16,51 +16,51 @@ We ask three questions about that trade on one task and one GPU:
 
 The work has three parts:
 
-| Part | What it does |
-|---|---|
+| Part                              | What it does                                                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **A. Accuracy vs. measured cost** | Full training runs of NTP, 3-sequence JEPA, packed JEPA and a time-matched longer NTP run. Scored by exact match, DFA equivalence of the regex and prefix match, with paired McNemar tests on per-example predictions. |
-| **B-1. Cost decomposition** | One-session A100 profiling of all three layouts. Non-overlapping CUDA kernel time per category, padded vs. effective tokens, MFU. |
-| **B-2. Targeted optimization** | Implement the largest measured component behind correctness gates fixed in advance, then validate with full 4-epoch training and a 2,000-example evaluation. |
+| **B-1. Cost decomposition**       | One-session A100 profiling of all three layouts. Non-overlapping CUDA kernel time per category, padded vs. effective tokens, MFU.                                                                                      |
+| **B-2. Targeted optimization**    | Implement the largest measured component behind correctness gates fixed in advance, then validate with full 4-epoch training and a 2,000-example evaluation.                                                           |
 
 **Setup used for every reported number**
 
-| | |
-|---|---|
-| Hardware | One NVIDIA A100-SXM4-40GB on NYU HPC Burst (SLURM partition `c12m85-a100-1`) |
-| Software | Python 3.11, PyTorch 2.7.1 + CUDA 12.6, Transformers 4.55.2, `torch.profiler` |
-| Model | Llama-3.2-1B-Instruct, BF16 full fine-tuning, gradient checkpointing on |
-| Training | Micro-batch 4 × gradient accumulation 32 = 128, max length 512, 4 epochs = 252 updates, lr 2e-5, seeds 82 and 23 |
-| Dataset | NL-RX-SYNTH (natural language → regex), 8,000 train / 2,000 test |
+|               |                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hardware      | One NVIDIA A100-SXM4-40GB on NYU HPC Burst (SLURM partition `c12m85-a100-1`)                                                                      |
+| Software      | Python 3.11, PyTorch 2.7.1 + CUDA 12.6, Transformers 4.55.2, `torch.profiler`                                                                     |
+| Model         | Llama-3.2-1B-Instruct, BF16 full fine-tuning, gradient checkpointing on                                                                           |
+| Training      | Micro-batch 4 × gradient accumulation 32 = 128, max length 512, 4 epochs = 252 updates, lr 2e-5, seeds 82 and 23                                  |
+| Dataset       | NL-RX-SYNTH (natural language → regex), 8,000 train / 2,000 test                                                                                  |
 | Baseline code | Official [`galilai-group/llm-jepa`](https://github.com/galilai-group/llm-jepa) at commit `ea0017c`, as an unmodified git submodule in `upstream/` |
 
 ## 2. Milestones and completion status
 
 These are the three milestones from our midpoint checkpoint report (November 13, 2026). That report names them Part A, Part B and Part C. In this repository Part B is called B-1 (`results/part_b1/`) and Part C is called B-2 (`results/part_b2/`).
 
-| # | Milestone | Status at the midpoint | Final status |
-|---|---|---|---|
-| 1 | **Part A: accuracy versus measured cost** | Single-seed runs complete | **Completed** |
-| 2 | **Part B: cost decomposition** | In progress | **Completed** |
-| 3 | **Part C: targeted optimization** | Planned | **Completed.** One candidate promoted, one implemented but not promoted, one ruled out by the Part B measurements |
+| #   | Milestone                                 | Status at the midpoint    | Final status                                                                                                      |
+| --- | ----------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | **Part A: accuracy versus measured cost** | Single-seed runs complete | **Completed**                                                                                                     |
+| 2   | **Part B: cost decomposition**            | In progress               | **Completed**                                                                                                     |
+| 3   | **Part C: targeted optimization**         | Planned                   | **Completed.** One candidate promoted, one implemented but not promoted, one ruled out by the Part B measurements |
 
 What each milestone promised, and how it ended:
 
-| Milestone | Planned item | Status | Outcome |
-|---|---|---|---|
-| 1. Part A | Four baselines, each evaluated on the full 2,000-example test set: NTP, three-sequence JEPA, official packed JEPA, and NTP given the wall-clock budget of three-sequence JEPA | Done | Exact match 52.45%, 70.30%, 69.40% and 49.70% (section 5.4) |
-| | Paired McNemar test on per-example predictions | Done | `scripts/part_a_stage1_analysis.py` |
-| | DFA-equivalence scoring of the generated regexes ("where tooling permits") | Done | `jepa_hpml/regex_dfa.py` |
-| | Paired second seed (optional) | Done | Seed 23 for the December NTP / JEPA pairs |
-| 2. Part B | Profile NTP, three-sequence JEPA and packed JEPA in a single A100 session, with profiler traces for attribution and separate unprofiled runs for timing | Done | SLURM job 54350, 0.19 A100-hours against a budget of about one |
-| | Break time down into model computation, logits and loss, optimizer step, mask construction, transfers, synchronization and gradient-checkpointing recomputation | Done | Section 5.1 and the [Part B-1 report](results/part_b1/PART_B1_REPORT.zh-CN.md) |
-| | Report effective-token throughput, attention backend, MFU, and peak allocated and reserved memory | Done | Same report |
-| | Timing with warm-up, CUDA synchronization, identical batches and at least three alternating blocks on one GPU | Done | Four alternating blocks, CV ≤ 0.10% |
-| 3. Part C | Validate losses and gradients before any timing | Done | FP32 and BF16 gates with thresholds fixed in advance; none relaxed (section 5.2) |
-| | Candidate: hidden-state-only forward passes for the auxiliary views | Done, promoted | Implemented as H2a and extended to H2b (output head only where a label exists). Passed every gate, −35.0% per update |
-| | Candidate: tail trimming or length bucketing | Tail trimming done, not promoted | Exact in FP32 but misses the BF16 gradient gate (5.4–5.7% against 5%). Reported as a separate post-gate study. Length bucketing was not implemented |
-| | Candidate: FlexAttention block masks | Not implemented, by the decision rule | Attention is 6.0% of the update, so the ceiling is below the 10% bar |
-| | A correct candidate that cuts update time by at least 10% gets a full four-epoch run and test-set evaluation | Done | H2b: 55.55 → 34.77 min, validated on two seeds (section 5.3) |
-| | Improvements that apply to NTP are also applied to the NTP baseline | Done | `ntp_active_lm_head`, `ntp_tail_trim`, `ntp_h1_h2b` modes |
+| Milestone | Planned item                                                                                                                                                                  | Status                                | Outcome                                                                                                                                             |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Part A | Four baselines, each evaluated on the full 2,000-example test set: NTP, three-sequence JEPA, official packed JEPA, and NTP given the wall-clock budget of three-sequence JEPA | Done                                  | Exact match 52.45%, 70.30%, 69.40% and 49.70% (section 5.4)                                                                                         |
+|           | Paired McNemar test on per-example predictions                                                                                                                                | Done                                  | `scripts/part_a_stage1_analysis.py`                                                                                                                 |
+|           | DFA-equivalence scoring of the generated regexes ("where tooling permits")                                                                                                    | Done                                  | `jepa_hpml/regex_dfa.py`                                                                                                                            |
+|           | Paired second seed (optional)                                                                                                                                                 | Done                                  | Seed 23 for the December NTP / JEPA pairs                                                                                                           |
+| 2. Part B | Profile NTP, three-sequence JEPA and packed JEPA in a single A100 session, with profiler traces for attribution and separate unprofiled runs for timing                       | Done                                  | SLURM job 54350, 0.19 A100-hours against a budget of about one                                                                                      |
+|           | Break time down into model computation, logits and loss, optimizer step, mask construction, transfers, synchronization and gradient-checkpointing recomputation               | Done                                  | Section 5.1 and the [Part B-1 report](results/part_b1/PART_B1_REPORT.zh-CN.md)                                                                      |
+|           | Report effective-token throughput, attention backend, MFU, and peak allocated and reserved memory                                                                             | Done                                  | Same report                                                                                                                                         |
+|           | Timing with warm-up, CUDA synchronization, identical batches and at least three alternating blocks on one GPU                                                                 | Done                                  | Four alternating blocks, CV ≤ 0.10%                                                                                                                 |
+| 3. Part C | Validate losses and gradients before any timing                                                                                                                               | Done                                  | FP32 and BF16 gates with thresholds fixed in advance; none relaxed (section 5.2)                                                                    |
+|           | Candidate: hidden-state-only forward passes for the auxiliary views                                                                                                           | Done, promoted                        | Implemented as H2a and extended to H2b (output head only where a label exists). Passed every gate, −35.0% per update                                |
+|           | Candidate: tail trimming or length bucketing                                                                                                                                  | Tail trimming done, not promoted      | Exact in FP32 but misses the BF16 gradient gate (5.4–5.7% against 5%). Reported as a separate post-gate study. Length bucketing was not implemented |
+|           | Candidate: FlexAttention block masks                                                                                                                                          | Not implemented, by the decision rule | Attention is 6.0% of the update, so the ceiling is below the 10% bar                                                                                |
+|           | A correct candidate that cuts update time by at least 10% gets a full four-epoch run and test-set evaluation                                                                  | Done                                  | H2b: 55.55 → 34.77 min, validated on two seeds (section 5.3)                                                                                        |
+|           | Improvements that apply to NTP are also applied to the NTP baseline                                                                                                           | Done                                  | `ntp_active_lm_head`, `ntp_tail_trim`, `ntp_h1_h2b` modes                                                                                           |
 
 Work added after the midpoint, not part of the three milestones:
 
@@ -204,23 +204,23 @@ All numbers are from one A100-40GB. Timing comparisons run inside a single GPU s
 
 ### 5.1 Where JEPA's extra time goes (RQ2)
 
-| Layout | Batch shape | s / update | vs. NTP | Peak allocated |
-|---|---|---:|---:|---:|
-| NTP | [4, 512] | 6.00 | 1.00× | 12.81 GiB |
-| JEPA, 3 sequences | [12, 512] | 17.12 | 2.85× | 20.00 GiB |
-| JEPA, packed (official) | [8, 512] | 12.54 | 2.09× | 16.41 GiB |
+| Layout                  | Batch shape | s / update | vs. NTP | Peak allocated |
+| ----------------------- | ----------- | ---------: | ------: | -------------: |
+| NTP                     | [4, 512]    |       6.00 |   1.00× |      12.81 GiB |
+| JEPA, 3 sequences       | [12, 512]   |      17.12 |   2.85× |      20.00 GiB |
+| JEPA, packed (official) | [8, 512]    |      12.54 |   2.09× |      16.41 GiB |
 
 Breakdown of one packed-JEPA update (12.54 s, 32 micro-steps), non-overlapping CUDA kernel time:
 
-| Category | ms | Share of wall time |
-|---|---:|---:|
-| Backbone matmuls (QKV/O projections, MLP) | 4,286 | 34.2% |
-| Pointwise ops (RMSNorm, SiLU, RoPE, copies) | 2,927 | 23.3% |
-| 128K-vocabulary output head matmul | 2,818 | 22.5% |
-| Host gap: Python mask loop, about 44,000 `cudaStreamSynchronize` calls | 1,036 | 8.3% |
-| Attention kernel (SDPA, already a fused CUTLASS kernel) | 749 | 6.0% |
-| Loss kernels | 404 | 3.2% |
-| Memcpy, optimizer, gradient clipping | 321 | 2.6% |
+| Category                                                               |    ms | Share of wall time |
+| ---------------------------------------------------------------------- | ----: | -----------------: |
+| Backbone matmuls (QKV/O projections, MLP)                              | 4,286 |              34.2% |
+| Pointwise ops (RMSNorm, SiLU, RoPE, copies)                            | 2,927 |              23.3% |
+| 128K-vocabulary output head matmul                                     | 2,818 |              22.5% |
+| Host gap: Python mask loop, about 44,000 `cudaStreamSynchronize` calls | 1,036 |               8.3% |
+| Attention kernel (SDPA, already a fused CUTLASS kernel)                |   749 |               6.0% |
+| Loss kernels                                                           |   404 |               3.2% |
+| Memcpy, optimizer, gradient clipping                                   |   321 |               2.6% |
 
 ![Part B-1 cost decomposition](results/part_b1/figures/part_b1_cost_decomposition.png)
 
@@ -232,13 +232,13 @@ Breakdown of one packed-JEPA update (12.54 s, 32 micro-steps), non-overlapping C
 
 Each candidate is compared with the unoptimized layout at fixed weights on short, long and mixed real batches. The table shows the worst case.
 
-| Candidate | FP32 grad diff (≤ 1e-4) | BF16 hidden diff (≤ 2%) | BF16 grad diff (≤ 5%) | Verdict |
-|---|---:|---:|---:|---|
-| H2a: auxiliary rows skip the output head | 0 | 0.00% | 1.22% | Pass |
-| H2b: output head only where a label exists | 3.6e-5 | 0.00% | 1.31% | Pass, promoted |
-| NTP with H2b (fair control) | 3.7e-5 | 0.00% | 1.01% | Pass |
-| H1: tail trimming | 2.3e-5 | 2.87% | 5.68% | Fail |
-| NTP with tail trimming (control) | 2.4e-5 | 2.61% | 5.76% | Fail |
+| Candidate                                  | FP32 grad diff (≤ 1e-4) | BF16 hidden diff (≤ 2%) | BF16 grad diff (≤ 5%) | Verdict        |
+| ------------------------------------------ | ----------------------: | ----------------------: | --------------------: | -------------- |
+| H2a: auxiliary rows skip the output head   |                       0 |                   0.00% |                 1.22% | Pass           |
+| H2b: output head only where a label exists |                  3.6e-5 |                   0.00% |                 1.31% | Pass, promoted |
+| NTP with H2b (fair control)                |                  3.7e-5 |                   0.00% |                 1.01% | Pass           |
+| H1: tail trimming                          |                  2.3e-5 |                   2.87% |                 5.68% | Fail           |
+| NTP with tail trimming (control)           |                  2.4e-5 |                   2.61% |                 5.76% | Fail           |
 
 H1 is exact in FP32. Its BF16 difference also appears when trimming plain NTP with no custom code, so we attribute it to BF16 rounding under a different tensor shape, not to a bug. We kept the gate and report H1 separately.
 
@@ -248,25 +248,25 @@ H1 is exact in FP32. Its BF16 difference also appears when trimming plain NTP wi
 
 Seconds per optimizer update, single A100 session:
 
-| Configuration | s / update | vs. official packed JEPA | JEPA / NTP at the same optimization |
-|---|---:|---:|---:|
-| NTP | 6.03 | | 1.00× |
-| NTP + H2b | 4.75 | | 1.00× |
-| NTP + H1 | 3.35 | | 1.00× |
-| Official packed JEPA | 12.62 | 0% | 2.09× |
-| + vectorized GPU mask | 11.19 | −11.3% | 1.86× |
-| + H2a | 9.47 | −24.7% | 1.57× |
-| **+ H2b (promoted)** | **8.20** | **−35.0%** | **1.72×** |
-| H1 tail trimming (post-gate) | 3.62 | −71.3% | 1.08× (micro-batch 4 only) |
-| H1 + H2b (post-gate) | 3.57 | −71.7% | 0.98× (micro-batch 4 only) |
+| Configuration                | s / update | vs. official packed JEPA | JEPA / NTP at the same optimization |
+| ---------------------------- | ---------: | -----------------------: | ----------------------------------: |
+| NTP                          |       6.03 |                          |                               1.00× |
+| NTP + H2b                    |       4.75 |                          |                               1.00× |
+| NTP + H1                     |       3.35 |                          |                               1.00× |
+| Official packed JEPA         |      12.62 |                       0% |                               2.09× |
+| + vectorized GPU mask        |      11.19 |                   −11.3% |                               1.86× |
+| + H2a                        |       9.47 |                   −24.7% |                               1.57× |
+| **+ H2b (promoted)**         |   **8.20** |               **−35.0%** |                           **1.72×** |
+| H1 tail trimming (post-gate) |       3.62 |                   −71.3% |          1.08× (micro-batch 4 only) |
+| H1 + H2b (post-gate)         |       3.57 |                   −71.7% |          0.98× (micro-batch 4 only) |
 
 Full 4-epoch training, same script and template date, seed 82:
 
-| Optimization | JEPA minutes | NTP minutes | JEPA / NTP | JEPA peak allocated |
-|---|---:|---:|---:|---:|
-| None (official packed) | 55.55 | 25.76 | 2.16× | 15.43 GiB |
-| **H2b (gated)** | **34.77** | **20.36** | **1.71×** | **11.53 GiB** |
-| H1 (post-gate) | 14.99 | 14.01 | 1.07× | 11.56 GiB |
+| Optimization           | JEPA minutes | NTP minutes | JEPA / NTP | JEPA peak allocated |
+| ---------------------- | -----------: | ----------: | ---------: | ------------------: |
+| None (official packed) |        55.55 |       25.76 |      2.16× |           15.43 GiB |
+| **H2b (gated)**        |    **34.77** |   **20.36** |  **1.71×** |       **11.53 GiB** |
+| H1 (post-gate)         |        14.99 |       14.01 |      1.07× |           11.56 GiB |
 
 ![Post-gate speed and accuracy](results/final/figures/fig3_postgate_h1_speed_and_accuracy.png)
 
@@ -279,30 +279,30 @@ Full 4-epoch training, same script and template date, seed 82:
 
 All 19 full runs. EM = exact match. DFA = the predicted regex is semantically equivalent to the target. Prefix = the output starts with the target. Tails = outputs with the correct prefix followed by extra text.
 
-| Run | Seed | EOT supervised | Minutes | EM | DFA | Prefix | Tails |
-|---|---:|:---:|---:|---:|---:|---:|---:|
-| *Part A, October (earlier script, reference only)* | | | | | | | |
-| NTP | 82 | no | 25.55 | 52.45% | 85.30% | 84.75% | 646 |
-| NTP, JEPA's time budget (724 updates) | 82 | no | 73.40 | 49.70% | 79.00% | 87.10% | 748 |
-| JEPA, 3 sequences | 82 | no | 73.39 | 70.30% | 89.30% | 84.85% | 291 |
-| JEPA, packed | 82 | no | 55.18 | 69.40% | 89.30% | 84.90% | 310 |
-| *December, same script and fixed template date* | | | | | | | |
-| NTP | 82 | no | 25.76 | 48.95% | 86.10% | 84.75% | 716 |
-| JEPA, packed | 82 | no | 55.55 | 55.05% | 85.95% | 84.10% | 581 |
-| NTP + H2b | 82 | no | 20.36 | 46.90% | 85.05% | 84.55% | 753 |
-| **JEPA + H2b** | 82 | no | 34.77 | 64.95% | 87.50% | 84.30% | 387 |
-| NTP + H1 | 82 | no | 14.01 | 49.70% | 85.35% | 84.40% | 694 |
-| JEPA + H1 | 82 | no | 14.99 | 63.95% | 87.50% | 84.30% | 407 |
-| NTP + H1 + H2b | 82 | no | 14.98 | 50.35% | 85.85% | 84.60% | 685 |
-| JEPA + H1 + H2b | 82 | no | 15.22 | 65.00% | 87.80% | 84.25% | 385 |
-| NTP + H2b | 23 | no | 20.24 | 50.35% | 87.25% | 84.35% | 680 |
-| JEPA + H2b | 23 | no | 34.82 | 70.00% | 88.95% | 84.30% | 286 |
-| NTP + H1 | 23 | no | 13.71 | 51.50% | 86.80% | 83.95% | 649 |
-| JEPA + H1 | 23 | no | 15.09 | 73.40% | 89.25% | 84.95% | 231 |
-| *Mechanism controls* | | | | | | | |
-| JEPA + H2b with λ = 0 | 82 | no | 34.81 | 47.00% | 85.40% | 84.70% | 754 |
-| **NTP + H2b** | 82 | **yes** | 20.41 | **84.45%** | **89.15%** | 84.55% | 2 |
-| **JEPA + H2b** | 82 | **yes** | 34.97 | **84.25%** | **88.95%** | 84.30% | 1 |
+| Run                                                | Seed | EOT supervised | Minutes |         EM |        DFA | Prefix | Tails |
+| -------------------------------------------------- | ---: | :------------: | ------: | ---------: | ---------: | -----: | ----: |
+| _Part A, October (earlier script, reference only)_ |      |                |         |            |            |        |       |
+| NTP                                                |   82 |       no       |   25.55 |     52.45% |     85.30% | 84.75% |   646 |
+| NTP, JEPA's time budget (724 updates)              |   82 |       no       |   73.40 |     49.70% |     79.00% | 87.10% |   748 |
+| JEPA, 3 sequences                                  |   82 |       no       |   73.39 |     70.30% |     89.30% | 84.85% |   291 |
+| JEPA, packed                                       |   82 |       no       |   55.18 |     69.40% |     89.30% | 84.90% |   310 |
+| _December, same script and fixed template date_    |      |                |         |            |            |        |       |
+| NTP                                                |   82 |       no       |   25.76 |     48.95% |     86.10% | 84.75% |   716 |
+| JEPA, packed                                       |   82 |       no       |   55.55 |     55.05% |     85.95% | 84.10% |   581 |
+| NTP + H2b                                          |   82 |       no       |   20.36 |     46.90% |     85.05% | 84.55% |   753 |
+| **JEPA + H2b**                                     |   82 |       no       |   34.77 |     64.95% |     87.50% | 84.30% |   387 |
+| NTP + H1                                           |   82 |       no       |   14.01 |     49.70% |     85.35% | 84.40% |   694 |
+| JEPA + H1                                          |   82 |       no       |   14.99 |     63.95% |     87.50% | 84.30% |   407 |
+| NTP + H1 + H2b                                     |   82 |       no       |   14.98 |     50.35% |     85.85% | 84.60% |   685 |
+| JEPA + H1 + H2b                                    |   82 |       no       |   15.22 |     65.00% |     87.80% | 84.25% |   385 |
+| NTP + H2b                                          |   23 |       no       |   20.24 |     50.35% |     87.25% | 84.35% |   680 |
+| JEPA + H2b                                         |   23 |       no       |   34.82 |     70.00% |     88.95% | 84.30% |   286 |
+| NTP + H1                                           |   23 |       no       |   13.71 |     51.50% |     86.80% | 83.95% |   649 |
+| JEPA + H1                                          |   23 |       no       |   15.09 |     73.40% |     89.25% | 84.95% |   231 |
+| _Mechanism controls_                               |      |                |         |            |            |        |       |
+| JEPA + H2b with λ = 0                              |   82 |       no       |   34.81 |     47.00% |     85.40% | 84.70% |   754 |
+| **NTP + H2b**                                      |   82 |    **yes**     |   20.41 | **84.45%** | **89.15%** | 84.55% |     2 |
+| **JEPA + H2b**                                     |   82 |    **yes**     |   34.97 | **84.25%** | **88.95%** | 84.30% |     1 |
 
 ![Accuracy vs. training time](results/final/figures/fig1_accuracy_time_pareto.png)
 
@@ -342,7 +342,7 @@ All 19 full runs. EM = exact match. DFA = the predicted regex is semantically eq
 
 ## References
 
-1. Huang, LeCun and Balestriero. *LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures.* arXiv:2509.14252.
-2. Krell et al. *Efficient Sequence Packing without Cross-contamination.* arXiv:2107.02027.
-3. Dong et al. *Flex Attention: A Programming Model for Generating Optimized Attention Kernels.* arXiv:2412.05496.
-4. Locascio et al. *Neural Generation of Regular Expressions from Natural Language with Minimal Domain Knowledge.* EMNLP 2016.
+1. Huang, LeCun and Balestriero. _LLM-JEPA: Large Language Models Meet Joint Embedding Predictive Architectures._ arXiv:2509.14252.
+2. Krell et al. _Efficient Sequence Packing without Cross-contamination._ arXiv:2107.02027.
+3. Dong et al. _Flex Attention: A Programming Model for Generating Optimized Attention Kernels._ arXiv:2412.05496.
+4. Locascio et al. _Neural Generation of Regular Expressions from Natural Language with Minimal Domain Knowledge._ EMNLP 2016.

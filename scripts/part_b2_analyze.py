@@ -162,8 +162,12 @@ def evaluate_predictions_dfa(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 def plot_correctness_gates(h1_data: dict[str, Any], h2_data: dict[str, Any]) -> None:
     setup_mpl()
-    h1_fp32 = h1_data["gate2_numerical"]["by_dtype"]["fp32"]["jepa_packed_tail_trim_vs_b1"]
-    h1_bf16 = h1_data["gate2_numerical"]["by_dtype"]["bf16"]["jepa_packed_tail_trim_vs_b1"]
+    h1_fp32 = h1_data["gate2_numerical"]["by_dtype"]["fp32"][
+        "jepa_packed_tail_trim_vs_b1"
+    ]
+    h1_bf16 = h1_data["gate2_numerical"]["by_dtype"]["bf16"][
+        "jepa_packed_tail_trim_vs_b1"
+    ]
     h1_ntp_bf16 = h1_data["gate2_numerical"]["by_dtype"]["bf16"]["ntp_tail_trim_vs_ntp"]
     h1_128_bf16 = h2_data["gate2_numerical"]["h1_align128_bf16_diagnostic"]
 
@@ -185,9 +189,12 @@ def plot_correctness_gates(h1_data: dict[str, Any], h2_data: dict[str, Any]) -> 
         100.0 * max_metric(h1_bf16, "active_hidden_rel_l2"),
         100.0 * float(h1_128_bf16["active_hidden_rel_l2"]),
         100.0 * max_metric(h1_ntp_bf16, "active_hidden_rel_l2"),
-        100.0 * max_metric(h2_bf16["jepa_h2a_aux_hidden_only_vs_b1"], "active_hidden_rel_l2"),
-        100.0 * max_metric(h2_bf16["jepa_h2b_active_lm_head_vs_b1"], "active_hidden_rel_l2"),
-        100.0 * max_metric(h2_bf16["ntp_active_lm_head_vs_ntp"], "active_hidden_rel_l2"),
+        100.0
+        * max_metric(h2_bf16["jepa_h2a_aux_hidden_only_vs_b1"], "active_hidden_rel_l2"),
+        100.0
+        * max_metric(h2_bf16["jepa_h2b_active_lm_head_vs_b1"], "active_hidden_rel_l2"),
+        100.0
+        * max_metric(h2_bf16["ntp_active_lm_head_vs_ntp"], "active_hidden_rel_l2"),
     ]
     bf16_grad = [
         100.0 * max_metric(h1_bf16, "grad_rel_l2"),
@@ -202,8 +209,16 @@ def plot_correctness_gates(h1_data: dict[str, Any], h2_data: dict[str, Any]) -> 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.3))
     x = np.arange(len(labels))
 
-    b1 = ax1.bar(x, bf16_hidden, color=colors, width=0.62, edgecolor="#222222", linewidth=0.7)
-    ax1.axhline(2.0, color="#c00000", linestyle="--", linewidth=1.4, label="Pre-registered BF16 Gate (2.0%)")
+    b1 = ax1.bar(
+        x, bf16_hidden, color=colors, width=0.62, edgecolor="#222222", linewidth=0.7
+    )
+    ax1.axhline(
+        2.0,
+        color="#c00000",
+        linestyle="--",
+        linewidth=1.4,
+        label="Pre-registered BF16 Gate (2.0%)",
+    )
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=8.2)
     ax1.set_ylabel("Worst-Case BF16 Active Hidden Rel. L2 (%)")
@@ -211,11 +226,27 @@ def plot_correctness_gates(h1_data: dict[str, Any], h2_data: dict[str, Any]) -> 
     ax1.set_ylim(0, 3.55)
     for bar, val in zip(b1, bf16_hidden):
         txt = "0.00%" if val < 1e-4 else f"{val:.2f}%"
-        ax1.text(bar.get_x() + bar.get_width() / 2, val + 0.08, txt, ha="center", va="bottom", fontsize=8.2, fontweight="bold")
+        ax1.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.08,
+            txt,
+            ha="center",
+            va="bottom",
+            fontsize=8.2,
+            fontweight="bold",
+        )
     ax1.legend(loc="upper right", frameon=True)
 
-    b2 = ax2.bar(x, bf16_grad, color=colors, width=0.62, edgecolor="#222222", linewidth=0.7)
-    ax2.axhline(5.0, color="#c00000", linestyle="--", linewidth=1.4, label="Pre-registered BF16 Gate (5.0%)")
+    b2 = ax2.bar(
+        x, bf16_grad, color=colors, width=0.62, edgecolor="#222222", linewidth=0.7
+    )
+    ax2.axhline(
+        5.0,
+        color="#c00000",
+        linestyle="--",
+        linewidth=1.4,
+        label="Pre-registered BF16 Gate (5.0%)",
+    )
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels, fontsize=8.2)
     ax2.set_ylabel("Worst-Case BF16 Gradient Rel. L2 (%)")
@@ -223,7 +254,15 @@ def plot_correctness_gates(h1_data: dict[str, Any], h2_data: dict[str, Any]) -> 
     ax2.set_ylim(0, 6.8)
     for bar, val in zip(b2, bf16_grad):
         status = "FAIL" if val > 5.0 else "PASS"
-        ax2.text(bar.get_x() + bar.get_width() / 2, val + 0.14, f"{val:.2f}%\n({status})", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.14,
+            f"{val:.2f}%\n({status})",
+            ha="center",
+            va="bottom",
+            fontsize=7.8,
+            fontweight="bold",
+        )
     ax2.legend(loc="upper right", frameon=True)
 
     fig.suptitle(
@@ -249,7 +288,11 @@ def plot_ablation_and_memory(h2_data: dict[str, Any]) -> None:
         ("jepa_packed", "B1 Packed\nJEPA\n(Official)", "#d62728"),
         ("jepa_packed_vec_mask", "B1 +\nVec GPU Mask\n(Ablation)", "#ff7f0e"),
         ("jepa_packed_h2a_aux_hidden_only", "H2a\nAux-Hidden\n(JEPA-only)", "#2ca02c"),
-        ("jepa_packed_h2b_active_lm_head", "H2b\nActive lm_head\n(Promoted)", "#1f77b4"),
+        (
+            "jepa_packed_h2b_active_lm_head",
+            "H2b\nActive lm_head\n(Promoted)",
+            "#1f77b4",
+        ),
     ]
 
     x = np.arange(len(order))
@@ -262,8 +305,23 @@ def plot_ablation_and_memory(h2_data: dict[str, Any]) -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 4.5))
 
-    bars = ax1.bar(x, means, yerr=stds, capsize=3, color=colors, width=0.62, edgecolor="#222222", linewidth=0.7)
-    ax1.axhline(t["jepa_packed"]["mean_s"] * 0.90, color="#c00000", linestyle="--", linewidth=1.2, label="10% Promotion Gate vs B1 (11.32s)")
+    bars = ax1.bar(
+        x,
+        means,
+        yerr=stds,
+        capsize=3,
+        color=colors,
+        width=0.62,
+        edgecolor="#222222",
+        linewidth=0.7,
+    )
+    ax1.axhline(
+        t["jepa_packed"]["mean_s"] * 0.90,
+        color="#c00000",
+        linestyle="--",
+        linewidth=1.2,
+        label="10% Promotion Gate vs B1 (11.32s)",
+    )
     ax1.set_xticks(x)
     ax1.set_xticklabels(labels, fontsize=8.3)
     ax1.set_ylabel("Full Optimizer Update Time (s)")
@@ -274,24 +332,58 @@ def plot_ablation_and_memory(h2_data: dict[str, Any]) -> None:
         if k == "ntp":
             sub = "1.00×"
         elif k == "ntp_active_lm_head":
-            sub = f"−{100*(1-val/t['ntp']['mean_s']):.1f}% NTP"
+            sub = f"−{100 * (1 - val / t['ntp']['mean_s']):.1f}% NTP"
         elif k == "jepa_packed":
             sub = "2.09× NTP"
         else:
             sub = f"{t[k]['change_vs_b1_pct']:+.1f}% B1"
-        ax1.text(bar.get_x() + bar.get_width() / 2, val + 0.25, f"{val:.2f}s\n({sub})", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+        ax1.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.25,
+            f"{val:.2f}s\n({sub})",
+            ha="center",
+            va="bottom",
+            fontsize=8.0,
+            fontweight="bold",
+        )
     ax1.legend(loc="upper right", frameon=True)
 
     w = 0.36
-    b_a = ax2.bar(x - w / 2, allocs, width=w, color=colors, edgecolor="#222222", linewidth=0.7, label="Peak Allocated (GiB)")
-    b_r = ax2.bar(x + w / 2, resvs, width=w, color=colors, alpha=0.45, edgecolor="#222222", linewidth=0.7, hatch="//", label="Peak Reserved (GiB)")
+    b_a = ax2.bar(
+        x - w / 2,
+        allocs,
+        width=w,
+        color=colors,
+        edgecolor="#222222",
+        linewidth=0.7,
+        label="Peak Allocated (GiB)",
+    )
+    b_r = ax2.bar(
+        x + w / 2,
+        resvs,
+        width=w,
+        color=colors,
+        alpha=0.45,
+        edgecolor="#222222",
+        linewidth=0.7,
+        hatch="//",
+        label="Peak Reserved (GiB)",
+    )
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels, fontsize=8.3)
     ax2.set_ylabel("Peak GPU Memory Footprint (GiB)")
     ax2.set_title("B. Peak A100 VRAM: H2b Drops Below Baseline NTP")
     ax2.set_ylim(0, 21.0)
     for bar, val in zip(b_a, allocs):
-        ax2.text(bar.get_x() + bar.get_width() / 2, val + 0.25, f"{val:.2f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            val + 0.25,
+            f"{val:.2f}",
+            ha="center",
+            va="bottom",
+            fontsize=7.8,
+            fontweight="bold",
+        )
     ax2.legend(loc="upper left", frameon=True)
 
     fig.suptitle(
@@ -339,7 +431,9 @@ def plot_frontier(points: list[dict[str, Any]]) -> None:
                 xytext=(pt["train_min"] + dx, pt[metric_key] + dy),
                 fontsize=8.0,
                 fontweight="bold" if pt.get("highlight") else "normal",
-                arrowprops={"arrowstyle": "-", "color": "#666666", "lw": 0.7} if abs(dx) > 2.5 or abs(dy) > 1.5 else None,
+                arrowprops={"arrowstyle": "-", "color": "#666666", "lw": 0.7}
+                if abs(dx) > 2.5 or abs(dy) > 1.5
+                else None,
             )
 
         m4 = next(p for p in points if p["id"] == "M4_jepa_packed")
@@ -352,11 +446,15 @@ def plot_frontier(points: list[dict[str, Any]]) -> None:
             zorder=4,
         )
 
-        ax.set_xlabel("4-Epoch Training Time Excluding Checkpoint Save (minutes, single A100)")
+        ax.set_xlabel(
+            "4-Epoch Training Time Excluding Checkpoint Save (minutes, single A100)"
+        )
         ax.set_ylabel("Test Accuracy on 2,000 NL-RX-SYNTH Examples (%)")
         ax.set_title(title)
         ax.set_xlim(14, 85)
-        ax.set_ylim(42 if metric_key == "em_pct" else 76, 76 if metric_key == "em_pct" else 93.5)
+        ax.set_ylim(
+            42 if metric_key == "em_pct" else 76, 76 if metric_key == "em_pct" else 93.5
+        )
 
     fig.legend(
         handles,
@@ -375,7 +473,10 @@ def plot_frontier(points: list[dict[str, Any]]) -> None:
     )
     fig.tight_layout(rect=[0, 0.04, 1, 0.97])
     for ext in ("png", "pdf"):
-        fig.savefig(FIG_DIR / f"part_b2_accuracy_time_memory_frontier.{ext}", bbox_inches="tight")
+        fig.savefig(
+            FIG_DIR / f"part_b2_accuracy_time_memory_frontier.{ext}",
+            bbox_inches="tight",
+        )
     plt.close(fig)
 
 
@@ -400,8 +501,12 @@ def main() -> None:
         "stage3b_available": False,
     }
 
-    if (jepa_h2b_dir / "predictions.jsonl").exists() and (ntp_act_dir / "predictions.jsonl").exists():
-        print("Found Stage 3b predictions — running full DFA equivalence & paired McNemar analysis...")
+    if (jepa_h2b_dir / "predictions.jsonl").exists() and (
+        ntp_act_dir / "predictions.jsonl"
+    ).exists():
+        print(
+            "Found Stage 3b predictions — running full DFA equivalence & paired McNemar analysis..."
+        )
         h2b_sum = json.loads((jepa_h2b_dir / "run_summary.json").read_text())
         ntp_sum = json.loads((ntp_act_dir / "run_summary.json").read_text())
 
@@ -429,7 +534,9 @@ def main() -> None:
             key = f"{a}_vs_{b}"
             mcnemar_res[key] = {
                 "em": paired_mcnemar(eval_map[a]["em_flags"], eval_map[b]["em_flags"]),
-                "dfa": paired_mcnemar(eval_map[a]["dfa_flags"], eval_map[b]["dfa_flags"]),
+                "dfa": paired_mcnemar(
+                    eval_map[a]["dfa_flags"], eval_map[b]["dfa_flags"]
+                ),
             }
 
         # Strip per-example flag arrays for compact summary JSON
@@ -450,8 +557,12 @@ def main() -> None:
                 "sec_per_update": h2b_sum["training"]["sec_per_update"],
                 "peak_allocated_gib": h2b_alloc,
                 "peak_reserved_gib": h2b_sum["training"]["peak_reserved_gib"],
-                "speedup_vs_M4_jepa_packed_pct": round(100.0 * (55.18 - h2b_min) / 55.18, 2),
-                "speedup_vs_M3_jepa_3seq_pct": round(100.0 * (73.39 - h2b_min) / 73.39, 2),
+                "speedup_vs_M4_jepa_packed_pct": round(
+                    100.0 * (55.18 - h2b_min) / 55.18, 2
+                ),
+                "speedup_vs_M3_jepa_3seq_pct": round(
+                    100.0 * (73.39 - h2b_min) / 73.39, 2
+                ),
                 "memory_saved_vs_M4_gib": round(15.44 - h2b_alloc, 2),
             },
             "M1_ntp_active_lm_head": {
@@ -470,46 +581,83 @@ def main() -> None:
 
         points = [
             {
-                "id": "M1_ntp", "short": "M1 NTP", "label": "M1 NTP (4 ep)",
-                "train_min": 25.55, "peak_alloc_gib": 12.32,
-                "em_pct": compact_eval["M1_ntp"]["em_pct"], "dfa_pct": compact_eval["M1_ntp"]["dfa_pct"],
-                "color": "#7f7f7f", "marker": "o",
-                "offset_em_pct": (2.5, 1.2), "offset_dfa_pct": (3.2, -2.0),
+                "id": "M1_ntp",
+                "short": "M1 NTP",
+                "label": "M1 NTP (4 ep)",
+                "train_min": 25.55,
+                "peak_alloc_gib": 12.32,
+                "em_pct": compact_eval["M1_ntp"]["em_pct"],
+                "dfa_pct": compact_eval["M1_ntp"]["dfa_pct"],
+                "color": "#7f7f7f",
+                "marker": "o",
+                "offset_em_pct": (2.5, 1.2),
+                "offset_dfa_pct": (3.2, -2.0),
             },
             {
-                "id": "M1_active", "short": "M1* NTP (H2b Fair)", "label": "M1* NTP Active lm_head",
-                "train_min": ntp_min, "peak_alloc_gib": ntp_alloc,
-                "em_pct": compact_eval["M1_ntp_active_lm_head"]["em_pct"], "dfa_pct": compact_eval["M1_ntp_active_lm_head"]["dfa_pct"],
-                "color": "#17becf", "marker": "D",
-                "offset_em_pct": (4.0, -2.2), "offset_dfa_pct": (-4.5, -4.5),
+                "id": "M1_active",
+                "short": "M1* NTP (H2b Fair)",
+                "label": "M1* NTP Active lm_head",
+                "train_min": ntp_min,
+                "peak_alloc_gib": ntp_alloc,
+                "em_pct": compact_eval["M1_ntp_active_lm_head"]["em_pct"],
+                "dfa_pct": compact_eval["M1_ntp_active_lm_head"]["dfa_pct"],
+                "color": "#17becf",
+                "marker": "D",
+                "offset_em_pct": (4.0, -2.2),
+                "offset_dfa_pct": (-4.5, -4.5),
             },
             {
-                "id": "M2_ntp_longer", "short": "M2 NTP-Long (11.5 ep)", "label": "M2 NTP Time-Matched",
-                "train_min": 73.40, "peak_alloc_gib": 12.32,
-                "em_pct": compact_eval["M2_ntp_longer"]["em_pct"], "dfa_pct": compact_eval["M2_ntp_longer"]["dfa_pct"],
-                "color": "#8c564b", "marker": "s",
-                "offset_em_pct": (-16.0, 2.2), "offset_dfa_pct": (-16.0, 1.8),
+                "id": "M2_ntp_longer",
+                "short": "M2 NTP-Long (11.5 ep)",
+                "label": "M2 NTP Time-Matched",
+                "train_min": 73.40,
+                "peak_alloc_gib": 12.32,
+                "em_pct": compact_eval["M2_ntp_longer"]["em_pct"],
+                "dfa_pct": compact_eval["M2_ntp_longer"]["dfa_pct"],
+                "color": "#8c564b",
+                "marker": "s",
+                "offset_em_pct": (-16.0, 2.2),
+                "offset_dfa_pct": (-16.0, 1.8),
             },
             {
-                "id": "M3_jepa_3seq", "short": "M3 JEPA 3-Seq (B0)", "label": "M3 JEPA 3-Seq (B0)",
-                "train_min": 73.39, "peak_alloc_gib": 18.54,
-                "em_pct": compact_eval["M3_jepa_3seq"]["em_pct"], "dfa_pct": compact_eval["M3_jepa_3seq"]["dfa_pct"],
-                "color": "#ff7f0e", "marker": "^",
-                "offset_em_pct": (-12.0, 2.2), "offset_dfa_pct": (-12.0, 1.7),
+                "id": "M3_jepa_3seq",
+                "short": "M3 JEPA 3-Seq (B0)",
+                "label": "M3 JEPA 3-Seq (B0)",
+                "train_min": 73.39,
+                "peak_alloc_gib": 18.54,
+                "em_pct": compact_eval["M3_jepa_3seq"]["em_pct"],
+                "dfa_pct": compact_eval["M3_jepa_3seq"]["dfa_pct"],
+                "color": "#ff7f0e",
+                "marker": "^",
+                "offset_em_pct": (-12.0, 2.2),
+                "offset_dfa_pct": (-12.0, 1.7),
             },
             {
-                "id": "M4_jepa_packed", "short": "M4 JEPA Packed (B1)", "label": "M4 JEPA Packed (B1)",
-                "train_min": 55.18, "peak_alloc_gib": 15.44,
-                "em_pct": compact_eval["M4_jepa_packed"]["em_pct"], "dfa_pct": compact_eval["M4_jepa_packed"]["dfa_pct"],
-                "color": "#d62728", "marker": "P",
-                "offset_em_pct": (2.2, -3.5), "offset_dfa_pct": (2.2, -2.5),
+                "id": "M4_jepa_packed",
+                "short": "M4 JEPA Packed (B1)",
+                "label": "M4 JEPA Packed (B1)",
+                "train_min": 55.18,
+                "peak_alloc_gib": 15.44,
+                "em_pct": compact_eval["M4_jepa_packed"]["em_pct"],
+                "dfa_pct": compact_eval["M4_jepa_packed"]["dfa_pct"],
+                "color": "#d62728",
+                "marker": "P",
+                "offset_em_pct": (2.2, -3.5),
+                "offset_dfa_pct": (2.2, -2.5),
             },
             {
-                "id": "M4_h2b", "short": "B2_H2b JEPA (Ours)", "label": "B2_H2b Packed JEPA (Ours)",
-                "train_min": h2b_min, "peak_alloc_gib": h2b_alloc,
-                "em_pct": compact_eval["M4_h2b_active_lm_head"]["em_pct"], "dfa_pct": compact_eval["M4_h2b_active_lm_head"]["dfa_pct"],
-                "color": "#1f77b4", "marker": "*", "highlight": True,
-                "offset_em_pct": (-14.0, 3.2), "offset_dfa_pct": (-14.0, 2.2),
+                "id": "M4_h2b",
+                "short": "B2_H2b JEPA (Ours)",
+                "label": "B2_H2b Packed JEPA (Ours)",
+                "train_min": h2b_min,
+                "peak_alloc_gib": h2b_alloc,
+                "em_pct": compact_eval["M4_h2b_active_lm_head"]["em_pct"],
+                "dfa_pct": compact_eval["M4_h2b_active_lm_head"]["dfa_pct"],
+                "color": "#1f77b4",
+                "marker": "*",
+                "highlight": True,
+                "offset_em_pct": (-14.0, 3.2),
+                "offset_dfa_pct": (-14.0, 2.2),
             },
         ]
         plot_frontier(points)
