@@ -35,21 +35,38 @@ The work has three parts:
 
 ## 2. Milestones and completion status
 
-| # | Milestone | Status | Notes |
-|---|---|---|---|
-| 1 | Reproduce NTP, 3-sequence JEPA and packed JEPA on NL-RX-SYNTH, plus NTP given JEPA's time budget | Done | Part A, 4 full runs |
-| 2 | Paired McNemar tests and DFA-equivalence scoring | Done | `jepa_hpml/regex_dfa.py`, `scripts/part_a_stage1_analysis.py` |
-| 3 | Per-update cost decomposition of all three layouts in one A100 session | Done | Part B-1, SLURM job 54350 |
-| 4 | Correctness gates: masks and positions, FP32 and BF16 loss and gradients | Done | Thresholds fixed before any run; none relaxed |
-| 5 | H2: skip logits nobody needs, vectorized GPU mask | Done, promoted | Passed every gate. Full 4-epoch validation on two seeds |
-| 6 | H1: trim tail padding per micro-batch | Done, not promoted | Exact in FP32 but misses the BF16 gradient gate (5.4–5.7% vs. 5%). Reported as a separate post-gate study |
-| 7 | H3: replace the attention kernel (FlexAttention) | Dropped by measurement | Attention is 6.0% of the update, so the ceiling is below our 10% promotion bar. Not implemented |
-| 8 | Same-day unoptimized controls and a second seed | Done | Seed 23 for the promoted and post-gate configurations |
-| 9 | Mechanism study of the accuracy gap: end-of-turn supervision and a λ = 0 control | Done (not in the proposal) | One seed each |
-| 10 | Live short-run demo of baseline vs. optimized on identical batches | Done | `scripts/demo_short_bench.py`, SLURM job 68710 |
-| 11 | Larger micro-batch after trimming; time-matched longer NTP with end-of-turn supervision; controls on a second seed | Not done | Listed as next steps |
+These are the three milestones from our midpoint checkpoint report (November 13, 2026). That report names them Part A, Part B and Part C. In this repository Part B is called B-1 (`results/part_b1/`) and Part C is called B-2 (`results/part_b2/`).
 
-Out of scope, as stated in the proposal: five-seed grids, other datasets, LoRA, loss-dropout sweeps.
+| # | Milestone | Status at the midpoint | Final status |
+|---|---|---|---|
+| 1 | **Part A: accuracy versus measured cost** | Single-seed runs complete | **Completed** |
+| 2 | **Part B: cost decomposition** | In progress | **Completed** |
+| 3 | **Part C: targeted optimization** | Planned | **Completed.** One candidate promoted, one implemented but not promoted, one ruled out by the Part B measurements |
+
+What each milestone promised, and how it ended:
+
+| Milestone | Planned item | Status | Outcome |
+|---|---|---|---|
+| 1. Part A | Four baselines, each evaluated on the full 2,000-example test set: NTP, three-sequence JEPA, official packed JEPA, and NTP given the wall-clock budget of three-sequence JEPA | Done | Exact match 52.45%, 70.30%, 69.40% and 49.70% (section 5.4) |
+| | Paired McNemar test on per-example predictions | Done | `scripts/part_a_stage1_analysis.py` |
+| | DFA-equivalence scoring of the generated regexes ("where tooling permits") | Done | `jepa_hpml/regex_dfa.py` |
+| | Paired second seed (optional) | Done | Seed 23 for the December NTP / JEPA pairs |
+| 2. Part B | Profile NTP, three-sequence JEPA and packed JEPA in a single A100 session, with profiler traces for attribution and separate unprofiled runs for timing | Done | SLURM job 54350, 0.19 A100-hours against a budget of about one |
+| | Break time down into model computation, logits and loss, optimizer step, mask construction, transfers, synchronization and gradient-checkpointing recomputation | Done | Section 5.1 and the [Part B-1 report](results/part_b1/PART_B1_REPORT.zh-CN.md) |
+| | Report effective-token throughput, attention backend, MFU, and peak allocated and reserved memory | Done | Same report |
+| | Timing with warm-up, CUDA synchronization, identical batches and at least three alternating blocks on one GPU | Done | Four alternating blocks, CV ≤ 0.10% |
+| 3. Part C | Validate losses and gradients before any timing | Done | FP32 and BF16 gates with thresholds fixed in advance; none relaxed (section 5.2) |
+| | Candidate: hidden-state-only forward passes for the auxiliary views | Done, promoted | Implemented as H2a and extended to H2b (output head only where a label exists). Passed every gate, −35.0% per update |
+| | Candidate: tail trimming or length bucketing | Tail trimming done, not promoted | Exact in FP32 but misses the BF16 gradient gate (5.4–5.7% against 5%). Reported as a separate post-gate study. Length bucketing was not implemented |
+| | Candidate: FlexAttention block masks | Not implemented, by the decision rule | Attention is 6.0% of the update, so the ceiling is below the 10% bar |
+| | A correct candidate that cuts update time by at least 10% gets a full four-epoch run and test-set evaluation | Done | H2b: 55.55 → 34.77 min, validated on two seeds (section 5.3) |
+| | Improvements that apply to NTP are also applied to the NTP baseline | Done | `ntp_active_lm_head`, `ntp_tail_trim`, `ntp_h1_h2b` modes |
+
+Work added after the midpoint, not part of the three milestones:
+
+- Same-day unoptimized controls with a fixed chat-template date, so every optimization comparison uses runs from one script.
+- A mechanism study of the accuracy gap: end-of-turn supervision and a λ = 0 control (section 5.4). One seed each.
+- A live short-run demo of baseline vs. optimized on identical batches (`scripts/demo_short_bench.py`, SLURM job 68710).
 
 ## 3. Repository and code structure
 
