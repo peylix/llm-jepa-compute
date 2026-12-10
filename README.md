@@ -1,6 +1,6 @@
 # Is LLM-JEPA Worth Its Training Time? Accuracy, Cost Decomposition and Targeted Optimization
 
-ECE-GY 9143 High Performance Machine Learning, Fall 2026, final project.
+ECE-GY 9143 High Performance Machine Learning Final Project (Fall 2026)
 
 **Team:** Sichen Li (sl12693), Helin Wang (hw4103)
 
@@ -35,7 +35,7 @@ The work has three parts:
 
 ## 2. Milestones and completion status
 
-These are the three milestones from our midpoint checkpoint report (November 13, 2026). That report names them Part A, Part B and Part C. In this repository Part B is called B-1 (`results/part_b1/`) and Part C is called B-2 (`results/part_b2/`).
+> [!Note] These are the three milestones from our midpoint checkpoint report (November 13, 2026). That report names them Part A, Part B and Part C. In this repository Part B is called B-1 (`results/part_b1/`) and Part C is called B-2 (`results/part_b2/`).
 
 | #   | Milestone                                 | Status at the midpoint    | Final status                                                                                                      |
 | --- | ----------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -52,7 +52,7 @@ What each milestone promised, and how it ended:
 |           | DFA-equivalence scoring of the generated regexes ("where tooling permits")                                                                                                    | Done                                  | `jepa_hpml/regex_dfa.py`                                                                                                                            |
 |           | Paired second seed (optional)                                                                                                                                                 | Done                                  | Seed 23 for the December NTP / JEPA pairs                                                                                                           |
 | 2. Part B | Profile NTP, three-sequence JEPA and packed JEPA in a single A100 session, with profiler traces for attribution and separate unprofiled runs for timing                       | Done                                  | SLURM job 54350, 0.19 A100-hours against a budget of about one                                                                                      |
-|           | Break time down into model computation, logits and loss, optimizer step, mask construction, transfers, synchronization and gradient-checkpointing recomputation               | Done                                  | Section 5.1 and the [Part B-1 report](results/part_b1/PART_B1_REPORT.zh-CN.md)                                                                      |
+|           | Break time down into model computation, logits and loss, optimizer step, mask construction, transfers, synchronization and gradient-checkpointing recomputation               | Done                                  | Section 5.1                                                                     |
 |           | Report effective-token throughput, attention backend, MFU, and peak allocated and reserved memory                                                                             | Done                                  | Same report                                                                                                                                         |
 |           | Timing with warm-up, CUDA synchronization, identical batches and at least three alternating blocks on one GPU                                                                 | Done                                  | Four alternating blocks, CV ≤ 0.10%                                                                                                                 |
 | 3. Part C | Validate losses and gradients before any timing                                                                                                                               | Done                                  | FP32 and BF16 gates with thresholds fixed in advance; none relaxed (section 5.2)                                                                    |
@@ -102,8 +102,6 @@ results/
 part-a-predictions/       Part A per-example predictions with a SHA-256 manifest
 slides/                   Presentation (Slidev source and exported PDF)
 ```
-
-Detailed write-ups (in Chinese): [final report](results/final/FINAL_REPORT.zh-CN.md), [Part A](results/part_a/STAGE1_REPORT.zh-CN.md), [Part B-1](results/part_b1/PART_B1_REPORT.zh-CN.md), [Part B-2](results/part_b2/PART_B2_REPORT.zh-CN.md).
 
 ## 4. Example commands
 
